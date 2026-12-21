@@ -521,7 +521,7 @@
     const b = E.base, g = D.gear.find(k => k.key === $('gear').value), rows = e.rows, w = rows[0].length, h = rows.length;
     const dx0 = b.dx != null ? b.dx : g.rows.length ? -Math.round(-g.dx / g.rows[0].length * b.w0) : -Math.round(b.w0 / 2), dy0 = b.dy != null ? b.dy : g.rows.length ? -Math.round(-g.dy / g.rows.length * b.h0) : -Math.round(b.h0 / 2);
     const dx = dx0 + e.dx, dy = dy0 + e.dy, mo = $('mo').value, ty = $('ty').value;
-    const j = { gear: g.key, nfc: g.nfc, name: g.name, back: g.back ? 1 : 0, dx, dy, mo, ty, pal: E.pal.slice(), rows }, sp = { ...g, ...j, id: g.key, cape: false, fit: '' };
+    const j = { gear: g.key, nfc: g.nfc, name: g.name, slot: g.slot, tr: g.tr, back: g.back ? 1 : 0, dx, dy, mo, ty, pal: E.pal.slice(), rows }, sp = { ...g, ...j, id: g.key, cape: false, fit: '' };
     const block = GearArt.artBlock(sp); if (block.length > 215) throw new Error('That is too much for the card now: ' + block.length + ' of 215 bytes. Larger plain areas make it smaller.');
     if (!GearArt.artPixels(block)) throw new Error('The puck would not take this picture.');
     const bytes = record(g.nfc, 1, 100).concat(GearArt.gearExtra(sp, { slot: g.slot, ap: g.ap, arm: g.arm }));
@@ -606,7 +606,9 @@
   // the phone app, or from a file on a PC, the site's address and the team key are asked for once and kept on the device.
   const Cloud = (function () {
     const onSite = /^https?:$/.test(location.protocol) && !/arcaneledgers\.local$/.test(location.hostname) && location.hostname !== '';
-    const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+    const inApp = !!(APP && APP.cloudUrl), LS = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
+    const get = k => inApp ? (k === 'al-url' ? APP.cloudUrl() : APP.cloudKey()) || '' : LS.get(k);
+    let pend = {}; const set = (k, v) => { if (!inApp) { LS.set(k, v); return; } pend[k] = v; if ('al-url' in pend && 'al-key' in pend) { APP.setCloud(pend['al-url'], pend['al-key']); pend = {}; } };
     const base = () => onSite ? '' : get('al-url').replace(/\/+$/, ''), note = t => { $('c-note').textContent = t; };
     const call = (path, opt) => { opt = opt || {}; opt.headers = Object.assign({}, opt.headers); if (!onSite) opt.headers.Authorization = 'Bearer ' + get('al-key'); else opt.credentials = 'same-origin';
       return fetch(base() + '/api/' + path, opt).then(r => { if (r.status === 401) throw new Error('the team key was not accepted'); if (!r.ok) throw new Error('the site answered ' + r.status); return r.json(); }); };
