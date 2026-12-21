@@ -1,0 +1,13 @@
+{
+ "rev": 1,
+ "app": 13,
+ "files": {
+  "create.html": "84f0403af7e0e5045509ac705839ef7bc2dba75f3499add24ab54478793e07f4",
+  "core.js": "e0f2975e06b505882a7d536a1658a5edc26a8f1378145970dce5782d5d848a29",
+  "data.js": "98a8bf11d059dd70031f95293c689e3508b3eb6f839cea38911c5c3f18117be0",
+  "pack_art.js": "d80019f5f25234fbbba42a0c8bf25b3080978604c48d2b0f164f37af08ab8f08",
+  "gear_art.js": "1a4bec9c579f711f8ed3ebaf549715a01baae30aefb6b8dd27ae9dc32518b287",
+  "body_art.js": "9d1facc5b2fbea84b14497dd9c92144bd09f325b89bf3ad9f623899131f3752b",
+  "standee.js": "48b6ac1d88d1cef628d0081aef43fea0098d41925b41da7d0ab2626ba6c95651"
+ }
+}

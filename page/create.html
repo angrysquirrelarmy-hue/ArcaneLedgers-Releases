@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Create a custom card</title>
+<!-- The phone's version of the card art maker: a drawing becomes a character for a hero card, the art for a gear card,
+     or a monster figure to print. It is the "Create" tab of the Android card writer (android/CardWriter copies this
+     file and its scripts into the app), and it also opens in a browser on a PC, where "write" saves a file instead.
+     The work is done by the same scripts as the PC tools: core.js (drawing to squares), body_art.js / gear_art.js /
+     pack_art.js (the card's bytes) and standees/standee.js (the printable figure). -->
+<style>
+  :root { --bg: #0f172a; --panel: #1e293b; --line: #334155; --text: #f8fafc; --soft: #cbd5e1; --dim: #94a3b8; --amber: #f59e0b; --green: #15803d; --red: #b91c1c; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; padding: 12px 12px 40px; }
+  h1 { font-size: 19px; margin: 0 0 2px; } .lead { color: var(--dim); font-size: 13px; margin: 0 0 12px; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  button, .filebtn { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 12px 8px; background: var(--panel); color: var(--text); text-align: center; }
+  button.on { background: var(--amber); color: #0f172a; }
+  button.go { background: var(--green); width: 100%; padding: 15px; font-size: 17px; }
+  button:disabled { opacity: .45; }
+  .card { background: var(--panel); border-radius: 16px; padding: 12px; margin-bottom: 12px; }
+  .card h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); margin: 0 0 8px; }
+  .filebtn { display: block; background: var(--line); } .filebtn input { display: none; }
+  label { display: block; font-size: 13px; color: var(--soft); margin: 10px 0 4px; }
+  select, input[type=range] { width: 100%; font: inherit; } select { padding: 10px; border-radius: 10px; border: 0; background: var(--line); color: var(--text); }
+  .row { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--soft); margin-top: 8px; } .row input { width: 22px; height: 22px; }
+  canvas { display: block; margin: 0 auto; max-width: 100%; image-rendering: pixelated; border-radius: 10px; background: #1d2a44; }
+  #src { width: 100%; height: auto; background: #000; image-rendering: auto; border-radius: 10px; }
+  .info { font-size: 14px; color: var(--soft); margin-top: 8px; text-align: center; }
+  .slots { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .stats { background: var(--line); border-radius: 10px; padding: 9px 10px; margin-top: 8px; font-size: 13.5px; color: var(--soft); }
+  .stats b { color: var(--text); } .stats .tag { display: inline-block; border: 1px solid var(--dim); border-radius: 6px; padding: 0 6px; margin: 0 4px 3px 0; font-size: 12px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #status { border-radius: 12px; padding: 12px; margin-top: 10px; background: var(--line); font-size: 15px; white-space: pre-line; text-align: center; }
+  #status.ok { background: var(--green); } #status.bad { background: var(--red); } #status.wait { background: var(--amber); color: #0f172a; }
+  .note { font-size: 12.5px; color: var(--dim); margin: 8px 0 0; }
+  #pal, #fils { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+  .sw { width: 46px; height: 46px; padding: 0; border-radius: 10px; border: 3px solid var(--line); font-size: 18px; }
+  .sw.on { border-color: var(--amber); box-shadow: 0 0 0 2px var(--amber); }
+  #fils .sw { width: 38px; height: 38px; }
+  #out.edit { width: 100%; touch-action: none; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Create a custom card</h1>
+<p class="lead">Draw it in dark pen on plain paper. Take a photo of it straight on, or choose one, then crop to the drawing.</p>
+
+<div class="modes">
+  <button id="m-hero" class="on">Character</button>
+  <button id="m-gear">Gear</button>
+  <button id="m-mon">Monster standee</button>
+</div>
+
+<div class="card">
+  <h2>1. The drawing</h2>
+  <div class="two">
+    <button id="shoot" style="background:var(--line)">Take a photo</button><input type="file" id="cam" accept="image/*" capture="environment" hidden>
+    <label class="filebtn">Choose a picture<input type="file" id="file" accept="image/*"></label>
+  </div>
+  <div id="camera" hidden>
+    <video id="view" playsinline muted autoplay style="display:block;width:100%;border-radius:10px;margin-top:10px;background:#000"></video>
+    <div class="two" style="margin-top:8px"><button id="snap" class="on">Take it</button><button id="nosnap">Cancel</button></div>
+    <p class="note" style="text-align:center">Hold the phone flat over the drawing, with the whole drawing in view.</p>
+  </div>
+  <div id="cropbox" hidden>
+    <canvas id="src" width="10" height="10" style="margin-top:10px;touch-action:none"></canvas>
+    <p class="note" style="text-align:center">Drag the corners to crop to the drawing. <a href="#" id="whole" style="color:var(--amber)">Use the whole picture</a></p>
+  </div>
+  <p class="note" id="tip">A character: standing, facing you, arms a little out from the body. Colour it in, or leave it and it is coloured in the hero's colours.</p>
+</div>
+
+<div class="card" id="opts">
+  <h2>2. What it is for</h2>
+  <div id="o-hero">
+    <label for="who">Which hero's card</label><select id="who"></select>
+    <div class="row"><input type="checkbox" id="auto" checked><span>Colour an uncoloured drawing for me</span></div>
+  </div>
+  <div id="o-gear" hidden>
+    <label>Where it is carried</label>
+    <div class="slots" id="slots"><button data-s="0" class="on">Main hand</button><button data-s="1">Off hand</button><button data-s="2">Body</button></div>
+    <label for="gear">Its ability: one a piece of gear in the game already has</label><select id="gear"></select>
+    <div class="stats" id="gstats"></div>
+    <div class="two">
+      <div><label for="mo">How it attacks</label><select id="mo"><option value="">Does not attack</option><option value="swing">Swing</option><option value="thrust">Thrust</option><option value="cast">Cast</option><option value="shoot">Shoot</option></select></div>
+      <div><label for="ty">Its damage</label><select id="ty"><option value="phys">Physical</option><option value="holy">Holy</option><option value="arcane">Arcane</option><option value="lightning">Lightning</option><option value="cold">Cold</option><option value="fire">Fire</option><option value="acid">Acid</option><option value="tech">Tech</option></select></div>
+    </div>
+    <label for="gh">How tall on the hero: <span id="ghv"></span> squares</label><input type="range" id="gh" min="8" max="48" value="30">
+  </div>
+  <div id="o-mon" hidden>
+    <label for="rank">How big it stands</label><select id="rank"><option value="32">Monster (32 mm)</option><option value="37">Miniboss (37 mm)</option><option value="42">Boss (42 mm)</option></select>
+    <label for="mr">Detail: <span id="mrv"></span> squares high</label><input type="range" id="mr" min="16" max="32" value="28">
+    <label for="mn">Its name</label><input id="mn" value="monster" style="width:100%;font:inherit;padding:10px;border-radius:10px;border:0;background:var(--line);color:var(--text)">
+  </div>
+</div>
+
+<div class="card">
+  <h2>3. How it comes out</h2>
+  <canvas id="out" width="276" height="336"></canvas>
+  <div class="info" id="info">Choose a picture to begin.</div>
+  <div id="monbar" hidden>
+    <div id="mon-rough" class="two" style="margin-top:10px"><button id="e-edit" class="on">Edit the pixels</button><button id="e-skip">It is right: add the base</button></div>
+    <div id="mon-edit" hidden>
+      <div id="pal"></div>
+      <div class="two" style="margin-top:8px"><button id="e-undo">Undo</button><button id="e-col">Change this colour</button></div>
+      <div id="fils" hidden></div>
+      <div class="two" style="margin-top:8px"><button id="e-reset">Start again</button><button id="e-done" class="on">Done: add the base</button></div>
+      <p class="note" style="text-align:center">Pick a colour, then touch or drag over the squares. The crossed square rubs out.</p>
+    </div>
+    <div id="mon-final" hidden style="margin-top:10px"><button id="e-back" style="width:100%">Go back and edit the pixels</button></div>
+  </div>
+</div>
+
+<button class="go" id="go" disabled>Write it to a card</button>
+<div id="status">Nothing made yet.</div>
+<p class="note" id="foot"></p>
+
+<script src="pack_art.js"></script>
+<script>var module = { exports: {} };</script>
+<script src="gear_art.js"></script>
+<script>var GearArt = module.exports; module = { exports: {} }; var require = function () { return GearArt; };</script>
+<script src="body_art.js"></script>
+<script>var BodyArt = module.exports; module = undefined; require = undefined;</script>
+<script src="core.js"></script>
+<script src="data.js"></script>
+<script src="standee.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), D = window.ART_DATA, APP = window.Android || null;       // APP: the Android card writer, when this page is inside it
+  const S = { mode: 'hero', img: null, made: null };
+  const hx = b => Array.from(b).map(v => v.toString(16).padStart(2, '0')).join('');
+  const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const record = (nfc, kind, durability) => { const p = [nfc & 255, nfc >> 8, kind, 1, 0, 0, durability, 0]; return p.concat([0x41, 0x4C, GearArt.crc8(p), 0]); };
+  const say = (msg, cls) => { $('status').textContent = msg; $('status').className = cls || ''; };
+  D.heroes.forEach(h => $('who').add(new Option(h.name, h.id)));
+  // Gear: a drawn item takes the card number of an item already in the game, because the sheet knows each item's stats and
+  // rule by that number. So the creator offers the abilities that exist, slot by slot, and shows what comes with each.
+  // How it attacks and its kind of damage travel on the card with the art, so those two are free to choose.
+  let slot = 0;
+  const TYC = { phys: '#ffffff', holy: '#fde68a', arcane: '#c084fc', lightning: '#fef08a', cold: '#7dd3fc', fire: '#fb923c', acid: '#a3e635', tech: '#22d3ee' };
+  function fillGear(keep) {
+    const sel = $('gear'), was = keep && sel.value; sel.innerHTML = '';
+    D.gear.filter(g => g.slot === slot).forEach(g => sel.add(new Option(g.name + ' · ' + g.rule, g.key)));
+    if (was && [...sel.options].some(o => o.value === was)) sel.value = was;
+    [...$('slots').children].forEach(b => { b.className = +b.dataset.s === slot ? 'on' : ''; });
+    pickGear(true);
+  }
+  function pickGear(reset) {
+    const g = D.gear.find(k => k.key === $('gear').value); if (!g) return;
+    if (reset) { $('mo').value = g.mo || ''; $('ty').value = g.ty || 'phys'; }
+    $('gstats').innerHTML = '<b>' + g.name + '</b><br>' + g.tr.map(t => '<span class="tag">' + t + '</span>').join('') + '<br>' +
+      (g.ap ? '+' + g.ap + ' AP · ' : '') + (g.arm ? '+' + g.arm + ' armor · ' : '') + g.rule +
+      '<br><span style="color:var(--dim);font-size:12px">Your drawing goes on this item\'s card, so it keeps these stats and this rule.</span>';
+  }
+  $('slots').onclick = e => { const b = e.target.closest('button'); if (!b) return; slot = +b.dataset.s; fillGear(false); make(); };
+  fillGear(false); $('gear').value = 'staff'; pickGear(true);
+
+  function setMode(m) {
+    S.mode = m; ['hero', 'gear', 'mon'].forEach(k => { $('m-' + k).className = k === m ? 'on' : ''; $('o-' + k).hidden = k !== m; });
+    $('tip').textContent = m === 'hero' ? 'A character: standing, facing you, arms a little out from the body. Colour it in, or leave it and it is coloured in the hero\'s colours.'
+      : m === 'gear' ? 'One piece of gear on its own, upright, the way it is held. A gear card holds the outline and two more colours.'
+      : 'A monster on its own. It becomes pixel art you can touch up by hand, and then a flat figure to print, which slots into any numbered standee. The outline colour and three more.';
+    $('go').textContent = m === 'mon' ? 'Save the print files' : APP ? 'Write it to a card' : 'Save the card file';
+    $('foot').textContent = m === 'mon' ? 'Saves a .3mf (one object, a part for each colour) and an STL for each colour, for the Bambu A1 with the 0.6 mm nozzle. Print it flat.'
+      : APP ? 'After you press the button, hold a blank NTAG215 card flat against the back of the phone.' : 'On the phone this writes the card. Here it saves the file tools/nfc_cards/custom_art/ takes.';
+    make();
+  }
+  ['hero', 'gear', 'mon'].forEach(k => { $('m-' + k).onclick = () => setMode(k); });
+
+  // ---- the picture, and the part of it to use. The whole photo is kept (C.full); the crop box is in its pixels.
+  const C = { full: null, w: 0, h: 0, x0: 0, y0: 0, x1: 0, y1: 0, grab: null };
+  function takePicture(im) {
+    const k = Math.min(1, 1600 / Math.max(im.width, im.height)), w = Math.round(im.width * k), h = Math.round(im.height * k), full = document.createElement('canvas'); full.width = w; full.height = h;
+    const x = full.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
+    C.full = full; C.w = w; C.h = h; C.x0 = 0; C.y0 = 0; C.x1 = w; C.y1 = h;
+    const c = $('src'); c.width = w; c.height = h; $('cropbox').hidden = false; drawCrop(); useCrop();
+  }
+  function drawCrop() {
+    const c = $('src'), x = c.getContext('2d'), hs = Math.max(14, Math.round(C.w / 28));
+    x.drawImage(C.full, 0, 0); x.fillStyle = 'rgba(0,0,0,.55)';
+    x.fillRect(0, 0, C.w, C.y0); x.fillRect(0, C.y1, C.w, C.h - C.y1); x.fillRect(0, C.y0, C.x0, C.y1 - C.y0); x.fillRect(C.x1, C.y0, C.w - C.x1, C.y1 - C.y0);
+    x.strokeStyle = '#f59e0b'; x.lineWidth = Math.max(3, C.w / 250); x.strokeRect(C.x0, C.y0, C.x1 - C.x0, C.y1 - C.y0);
+    x.fillStyle = '#f59e0b'; [[C.x0, C.y0], [C.x1, C.y0], [C.x0, C.y1], [C.x1, C.y1]].forEach(([px, py]) => x.fillRect(px - hs / 2, py - hs / 2, hs, hs));
+  }
+  // the cropped part, no more than 900 pixels on its longer side, becomes the picture every maker reads
+  function useCrop() {
+    const cw = Math.max(8, Math.round(C.x1 - C.x0)), ch = Math.max(8, Math.round(C.y1 - C.y0)), k = Math.min(1, 900 / Math.max(cw, ch)), w = Math.max(1, Math.round(cw * k)), h = Math.max(1, Math.round(ch * k));
+    const t = document.createElement('canvas'); t.width = w; t.height = h; const x = t.getContext('2d', { willReadFrequently: true }); x.drawImage(C.full, C.x0, C.y0, cw, ch, 0, 0, w, h);
+    S.img = { data: x.getImageData(0, 0, w, h).data, w, h }; make();
+  }
+  (function cropTouch() {
+    const c = $('src'), at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * C.w / r.width, (e.clientY - r.top) * C.h / r.height]; };
+    c.addEventListener('pointerdown', e => { if (!C.full) return; const [px, py] = at(e), reach = Math.max(C.w, C.h) / 7; let best = null, bd = reach;      // the nearest corner within reach; else, inside the box, the whole box
+      [['x0', 'y0'], ['x1', 'y0'], ['x0', 'y1'], ['x1', 'y1']].forEach(k => { const d = Math.hypot(px - C[k[0]], py - C[k[1]]); if (d < bd) { bd = d; best = k; } });
+      if (best) C.grab = { k: best }; else if (px > C.x0 && px < C.x1 && py > C.y0 && py < C.y1) C.grab = { move: [px, py, C.x0, C.y0, C.x1, C.y1] }; else return;
+      c.setPointerCapture(e.pointerId); e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (!C.grab) return; const [px, py] = at(e), min = Math.max(C.w, C.h) / 12;
+      if (C.grab.k) { const [kx, ky] = C.grab.k; C[kx] = Math.max(0, Math.min(C.w, px)); C[ky] = Math.max(0, Math.min(C.h, py));
+        if (kx === 'x0') C.x0 = Math.min(C.x0, C.x1 - min); else C.x1 = Math.max(C.x1, C.x0 + min); if (ky === 'y0') C.y0 = Math.min(C.y0, C.y1 - min); else C.y1 = Math.max(C.y1, C.y0 + min); }
+      else { const m = C.grab.move, bw = m[4] - m[2], bh = m[5] - m[3]; C.x0 = Math.max(0, Math.min(C.w - bw, m[2] + px - m[0])); C.y0 = Math.max(0, Math.min(C.h - bh, m[3] + py - m[1])); C.x1 = C.x0 + bw; C.y1 = C.y0 + bh; }
+      drawCrop(); e.preventDefault(); });
+    const done = () => { if (!C.grab) return; C.grab = null; useCrop(); };
+    c.addEventListener('pointerup', done); c.addEventListener('pointercancel', done);
+    $('whole').onclick = e => { e.preventDefault(); if (!C.full) return; C.x0 = 0; C.y0 = 0; C.x1 = C.w; C.y1 = C.h; drawCrop(); useCrop(); };
+  })();
+  const picked = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const im = new Image();
+    im.onload = () => { takePicture(im); URL.revokeObjectURL(im.src); };
+    im.onerror = () => say('That picture could not be opened.', 'bad');
+    im.src = URL.createObjectURL(f); };
+  $('file').onchange = picked; $('cam').onchange = picked;
+  // "Take a photo": the camera inside this page (the app asks for the camera permission the first time). Where the page
+  // has no camera of its own (an old browser, or the permission refused), the phone's camera app is asked instead.
+  let stream = null;
+  const stopCam = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('view').srcObject = null; $('camera').hidden = true; };
+  $('shoot').onclick = () => {
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $('cam').click(); return; }
+    say('Opening the camera…', 'wait');
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1920 } } })
+      .then(st => { stream = st; $('view').srcObject = st; $('camera').hidden = false; $('cropbox').hidden = true; say('Line the drawing up, then press Take it.', ''); $('view').scrollIntoView({ block: 'nearest' }); })
+      .catch(e => { stopCam(); say(e && e.name === 'NotAllowedError' ? 'The camera was not allowed. Allow it for this app in the phone\'s settings, or choose a picture instead.' : 'The camera could not be opened here. Opening the phone\'s camera app instead.', 'bad'); if (!(e && e.name === 'NotAllowedError')) $('cam').click(); });
+  };
+  $('snap').onclick = () => { const v = $('view'); if (!stream || !v.videoWidth) return; const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); stopCam(); takePicture(c); };
+  $('nosnap').onclick = () => { stopCam(); if (C.full) $('cropbox').hidden = false; say(S.made ? 'Ready.' : 'Nothing made yet.', ''); };
+  ['who', 'auto', 'rank'].forEach(id => $(id).addEventListener('change', make));
+  $('gear').addEventListener('change', () => { pickGear(true); make(); });
+  ['mo', 'ty'].forEach(id => $(id).addEventListener('change', make));
+  ['gh', 'mr'].forEach(id => $(id).addEventListener('change', make));
+  $('gh').addEventListener('input', () => { $('ghv').textContent = $('gh').value; }); $('mr').addEventListener('input', () => { $('mrv').textContent = $('mr').value; });
+  $('ghv').textContent = $('gh').value; $('mrv').textContent = $('mr').value;
+
+  // ---- the three makers. Each returns what to show and what to write or save.
+  function makeHero() {
+    const hero = D.heroes.find(h => h.id === $('who').value), size = (rows, pal) => BodyArt.bodySize(CardArt.trim(rows).rows, pal.length, true, true);
+    const r = CardArt.convertFine(S.img, { parts: true, capW: 44, capH: 54, maxH: 52, colours: 7, stretch: 1.4, head: 1.8, roles: $('auto').checked ? hero.id : null }, BodyArt.BODY_MAX, size);
+    if (r.empty) throw new Error('Nothing was found in the picture. Is it dark pen on plain paper?');
+    const t = CardArt.trim(r.rows), rows = t.rows, w = rows[0].length, h = rows.length, cell = r.cell || 6, F = 6 / cell;
+    const j = { hero: hero.id, nfc: hero.nfc, name: hero.name, cell, packed: 1, ox: Math.max(0, Math.round((D.w * F - w) / 2)), oy: Math.max(0, Math.floor(52 * F) - h), robe: hero.robe ? 1 : 0, polish: 1, an: hero.an.map(a => ({ ...a })), pal: r.pal, rows };
+    if (r.headRows > t.top) j.neck = r.headRows - t.top;
+    if (r.eyes) j.eyes = r.eyes.map(e => [e.x - t.left, e.y - t.top, e.w, e.h]);
+    const full = BodyArt.covers(j), top = Math.floor(j.oy / F), ch = Math.ceil(h / F);
+    const mid = X => { const ys = []; for (let y = top + Math.floor(ch * 0.25); y < top + ch * 0.8; y++) if (full(X, y)) ys.push(y); return ys.length ? ys[ys.length >> 1] : -1; };
+    let L = 0, R = D.w - 1; while (L < D.w && mid(L) < 0) L++; while (R >= 0 && mid(R) < 0) R--;
+    if (L < R) { j.an[0].x = L + 1; j.an[0].y = mid(L); j.an[1].x = R - 1; j.an[1].y = mid(R); j.an[2].x = Math.round((L + R) / 2); j.an[2].y = top + Math.round(ch * 0.45); }
+    const block = BodyArt.bodyBlock(j), dec = BodyArt.bodyDecode(block); if (!dec) throw new Error('The puck would not take this picture.');
+    const bytes = record(hero.nfc, 4, 0).concat(BodyArt.bodyExtra(j));
+    return { title: hero.name + ' (drawn)', bytes, json: j, file: 'hero_' + hero.id + '.json', info: `${w} × ${h} squares, ${r.pal.length} colours, ${block.length} of ${BodyArt.BODY_MAX} bytes` + (j.eyes ? ' · it will blink' : ''),
+      draw: x => { if (dec.fine) { const f = dec.fine; for (let y = 0; y < f.h; y++) for (let i = 0; i < f.w; i++) { const v = f.px[y * f.w + i]; if (v) { x.fillStyle = `rgb(${(v >> 11) << 3},${(v >> 5 & 63) << 2},${(v & 31) << 3})`; x.fillRect((f.ox + i) * f.cell, (f.oy + y) * f.cell, f.cell, f.cell); } } }
+        else for (let i = 0; i < D.w * D.h; i++) { const v = dec.px[i]; if (v) { x.fillStyle = `rgb(${(v >> 11) << 3},${(v >> 5 & 63) << 2},${(v & 31) << 3})`; x.fillRect((i % D.w) * 6, Math.floor(i / D.w) * 6, 6, 6); } } } };
+  }
+  function grid(x, rows, pal, W, H) { const z = Math.max(2, Math.floor(Math.min(W / (rows[0].length + 2), H / (rows.length + 2)))), ox = Math.floor((W - rows[0].length * z) / 2), oy = Math.floor((H - rows.length * z) / 2);
+    rows.forEach((row, y) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') { x.fillStyle = pal['abcdefgh'.indexOf(row[i])]; x.fillRect(ox + i * z, oy + y * z, z, z); } }); }
+  function makeGear() {
+    const g = D.gear.find(k => k.key === $('gear').value), size = (rows, pal) => GearArt.artBlock({ id: g.key, pos: 0, dx: 0, dy: 0, mo: '', ty: 'phys', pal, rows: CardArt.trim(rows).rows }).length;
+    const r = CardArt.convertToFit(S.img, { parts: true, capW: 40, capH: 48, maxH: +$('gh').value, colours: 3 }, 215, size);
+    if (r.empty) throw new Error('Nothing was found in the picture. Is it dark pen on plain paper?');
+    const rows = CardArt.trim(r.rows).rows, w = rows[0].length, h = rows.length;
+    const dx = g.rows.length ? -Math.round(-g.dx / g.rows[0].length * w) : -Math.round(w / 2), dy = g.rows.length ? -Math.round(-g.dy / g.rows.length * h) : -Math.round(h / 2);
+    const mo = $('mo').value, ty = $('ty').value;
+    const j = { gear: g.key, nfc: g.nfc, name: g.name, back: g.back ? 1 : 0, dx, dy, mo, ty, pal: r.pal, rows }, sp = { ...g, ...j, id: g.key, cape: false, fit: '' };
+    const block = GearArt.artBlock(sp); if (!GearArt.artPixels(block)) throw new Error('The puck would not take this picture.');
+    const bytes = record(g.nfc, 1, 100).concat(GearArt.gearExtra(sp, { slot: g.slot, ap: g.ap, arm: g.arm }));
+    const how = { '': 'does not attack', swing: 'swings', thrust: 'thrusts', cast: 'casts', shoot: 'shoots' }[mo];
+    return { title: g.name + ' (drawn)', bytes, json: j, file: g.key + '.json', info: `${w} × ${h} squares, 3 colours, ${block.length} of 215 bytes · ${how}${mo ? ', ' + ty + ' damage' : ''}`,
+      anim: { rows, pal: r.pal, dx, dy, mo, ty }, draw: x => gearFrame(x, { rows, pal: r.pal, dx, dy, mo, ty }, performance.now()) };
+  }
+  // A monster is made in three steps. "rough": the pixel art straight from the drawing. "edit": the same squares, to paint
+  // on by hand. "final": the figure as it prints, with its outline, plinth and tab added. Only the last can be saved.
+  // The squares (M.g) are kept while the size or the name is changed; a new picture or a new level of detail starts again.
+  const M = { img: null, n: 0, g: null, pal: null, first: null, outlined: false, stage: 'rough', sel: 1, undo: [] }, PAD = 2, LET = 'abcdefgh';
+  const monGeo = () => { const W = M.g[0].length, H = M.g.length, z = Math.max(2, Math.floor(Math.min(276 / W, 336 / H))); return { W, H, z, ox: Math.floor((276 - W * z) / 2), oy: Math.floor((336 - H * z) / 2) }; };
+  function monGrid(x) {
+    const { W, H, z, ox, oy } = monGeo(), edit = M.stage === 'edit';
+    x.fillStyle = '#aaaaa8'; x.fillRect(0, 0, 276, 336);
+    for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { const v = M.g[y][i];
+      if (v !== '.') { x.fillStyle = M.pal[LET.indexOf(v)]; x.fillRect(ox + i * z, oy + y * z, z, z); }
+      else if (edit) { x.fillStyle = (i + y) & 1 ? '#b4b4b2' : '#a2a2a0'; x.fillRect(ox + i * z, oy + y * z, z, z); } }
+  }
+  function monStart(r) {
+    const rows = CardArt.trim(r.rows).rows, w = rows[0].length, blank = () => new Array(w + PAD * 2).fill('.');
+    M.g = []; for (let i = 0; i < PAD; i++) M.g.push(blank()); rows.forEach(row => M.g.push(blank().map((v, i) => row[i - PAD] || '.'))); for (let i = 0; i < PAD; i++) M.g.push(blank());
+    M.pal = r.pal.slice(0, 4); M.first = { g: M.g.map(q => q.slice()), pal: M.pal.slice() }; M.outlined = !!r.outlined; M.stage = 'rough'; M.sel = 1; M.undo = [];
+  }
+  function monBar() {
+    $('monbar').hidden = S.mode !== 'mon' || !M.g; ['rough', 'edit', 'final'].forEach(k => { $('mon-' + k).hidden = M.stage !== k; });
+    $('out').className = S.mode === 'mon' && M.g && M.stage === 'edit' ? 'edit' : '';
+    if (M.stage !== 'edit' || !M.g) return;
+    const p = $('pal'); p.innerHTML = '';
+    M.pal.forEach((c, j) => { const b = document.createElement('button'); b.className = 'sw' + (M.sel === j ? ' on' : ''); b.style.background = c; b.onclick = () => { M.sel = j; $('fils').hidden = true; monBar(); }; p.appendChild(b); });
+    if (M.pal.length < 4) { const b = document.createElement('button'); b.className = 'sw'; b.textContent = '+'; b.onclick = () => { M.pal.push('#FFFFFF'); M.sel = M.pal.length - 1; $('fils').hidden = false; monBar(); }; p.appendChild(b); }
+    const e = document.createElement('button'); e.className = 'sw' + (M.sel < 0 ? ' on' : ''); e.textContent = '✕'; e.style.background = '#aaaaa8'; e.style.color = '#0f172a'; e.onclick = () => { M.sel = -1; $('fils').hidden = true; monBar(); }; p.appendChild(e);
+    $('e-col').disabled = M.sel < 0; $('e-undo').disabled = !M.undo.length;
+    const f = $('fils'); f.innerHTML = '';                 // the colours it can be printed in
+    StandeeMaker.FILS.forEach(c => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = c[1]; b.title = c[0]; b.onclick = () => { if (M.sel < 0) return; M.undo.push({ g: null, pal: M.pal.slice() }); M.pal[M.sel] = c[1]; f.hidden = true; monBar(); monGrid($('out').getContext('2d')); }; f.appendChild(b); });
+  }
+  function monStage(st) { M.stage = st; $('fils').hidden = true; make(); }
+  $('e-edit').onclick = () => monStage('edit'); $('e-skip').onclick = () => monStage('final'); $('e-done').onclick = () => monStage('final'); $('e-back').onclick = () => monStage('edit');
+  $('e-col').onclick = () => { $('fils').hidden = !$('fils').hidden; };
+  $('e-undo').onclick = () => { const u = M.undo.pop(); if (!u) return; if (u.g) M.g = u.g; M.pal = u.pal; if (M.sel >= M.pal.length) M.sel = M.pal.length - 1; monBar(); monGrid($('out').getContext('2d')); };
+  $('e-reset').onclick = () => { if (!M.first) return; M.undo.push({ g: M.g, pal: M.pal.slice() }); M.g = M.first.g.map(q => q.slice()); M.pal = M.first.pal.slice(); M.sel = Math.min(M.sel, M.pal.length - 1); monBar(); monGrid($('out').getContext('2d')); };
+  (function paintTouch() {
+    const c = $('out'); let down = false, last = null;
+    const cell = e => { const r = c.getBoundingClientRect(), { W, H, z, ox, oy } = monGeo(); return [Math.floor(((e.clientX - r.left) * 276 / r.width - ox) / z), Math.floor(((e.clientY - r.top) * 336 / r.height - oy) / z), W, H]; };
+    const put = (i, y, W, H) => { if (i < 0 || y < 0 || i >= W || y >= H) return; const v = M.sel < 0 ? '.' : LET[M.sel]; if (M.g[y][i] === v) return; M.g[y][i] = v;
+      const { z, ox, oy } = monGeo(), x = c.getContext('2d'); x.fillStyle = v === '.' ? ((i + y) & 1 ? '#b4b4b2' : '#a2a2a0') : M.pal[M.sel]; x.fillRect(ox + i * z, oy + y * z, z, z); };
+    const stroke = e => { const [i, y, W, H] = cell(e); if (last) { const n = Math.max(Math.abs(i - last[0]), Math.abs(y - last[1]), 1); for (let k = 1; k <= n; k++) put(Math.round(last[0] + (i - last[0]) * k / n), Math.round(last[1] + (y - last[1]) * k / n), W, H); } else put(i, y, W, H); last = [i, y]; };
+    c.addEventListener('pointerdown', e => { if (S.mode !== 'mon' || M.stage !== 'edit' || !M.g) return; down = true; last = null; M.undo.push({ g: M.g.map(q => q.slice()), pal: M.pal.slice() }); if (M.undo.length > 40) M.undo.shift(); c.setPointerCapture(e.pointerId); stroke(e); e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (!down) return; stroke(e); e.preventDefault(); });
+    const up = () => { if (!down) return; down = false; $('e-undo').disabled = false; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  })();
+  function makeMon() {
+    const n = +$('mr').value;
+    if (M.img !== S.img || M.n !== n || !M.g) {
+      const r = CardArt.convertFigure(S.img, { maxH: n, capW: Math.round(n * 1.25), colours: 4 });      // a clean shape with an unbroken outline
+      if (r.empty) { M.g = null; throw new Error('Nothing was found in the picture. Is it dark pen on plain paper?'); }
+      M.img = S.img; M.n = n; monStart(r);
+    }
+    if (M.stage !== 'final') { const H = M.g.length - PAD * 2, W = M.g[0].length - PAD * 2;
+      return { title: 'monster', wait: true, info: M.stage === 'rough' ? W + ' × ' + H + ' squares, straight from the drawing. Edit the pixels, or add the base as it is.' : 'Painting. Press Done when it is right.',
+        ready: M.stage === 'rough' ? 'Is this the monster? Edit the pixels, or add the base.' : 'Paint the squares, then press Done.', draw: monGrid }; }
+    const all = M.g.map(q => q.join('')); if (!all.some(q => /[^.]/.test(q))) { M.stage = 'edit'; throw new Error('There is nothing left of the monster. Paint some squares, or press Start again.'); }
+    const rows = CardArt.trim(all).rows, pal = M.pal.slice(), r = { outlined: M.outlined };
+    const fig = StandeeMaker.figure(rows, pal, { tall: +$('rank').value, outline: r.outlined ? 0.45 : 0.9 }), name = ($('mn').value || 'monster').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'monster';
+    return { title: name, mon: { name, fig, rows, pal }, info: `${fig.squares} squares · ${fig.width.toFixed(0)} × ${fig.height.toFixed(0)} mm, ${fig.thick} mm thick · filaments: ${fig.filaments.join(', ')}`,
+      // shown as it will print: every cell in its filament's colour, with the outline, the plinth and the tab
+      draw: x => { const F = fig.face, k = Math.max(1, Math.floor(Math.min(270 / F[0].length, 330 / F.length))), ox = Math.floor((276 - F[0].length * k) / 2), oy = Math.floor((336 - F.length * k) / 2);
+        F.forEach((row, y) => row.forEach((v, i) => { if (v !== null) { x.fillStyle = fig.FILS[v][1]; x.fillRect(ox + i * k, oy + y * k, k, k); } })); } };
+  }
+  // The gear moving as the puck moves it when an attack card is played: a swing, a thrust, a cast or a shot, in the colour of
+  // its damage. Drawn again and again while the Gear tab shows a made item.
+  function gearFrame(x, a, t) {
+    const W = 276, H = 336, z = 5, w = a.rows[0].length, h = a.rows.length, gx = -a.dx, gy = -a.dy, col = TYC[a.ty] || '#ffffff', ph = (t % 1500) / 1500, hx0 = 120, hy0 = 215;
+    x.fillStyle = '#1d2a44'; x.fillRect(0, 0, W, H); x.fillStyle = '#16203a'; x.fillRect(0, H - 40, W, 40);
+    const ease = v => v * v * (3 - 2 * v), sprite = () => a.rows.forEach((row, y) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') { x.fillStyle = a.pal['abc'.indexOf(row[i])]; x.fillRect(Math.round((i - gx) * z), Math.round((y - gy) * z), z, z); } });
+    x.save(); x.translate(hx0, hy0); let tipX = hx0 + (w - gx) * z, tipY = hy0 - gy * z;
+    if (a.mo === 'swing') { const e = ph < 0.45 ? ease(ph / 0.45) : ph < 0.6 ? 1 : 1 - ease((ph - 0.6) / 0.4), ang = -0.9 + 2.0 * e;
+      x.save(); x.rotate(ang); sprite(); x.restore();
+      if (ph > 0.1 && ph < 0.6) { x.strokeStyle = col; x.globalAlpha = 0.75 * (1 - Math.abs(ph - 0.35) / 0.25); x.lineWidth = 6; x.beginPath(); x.arc(0, 0, Math.max(30, gy * z * 0.9), -Math.PI / 2 - 0.9, -Math.PI / 2 - 0.9 + 2.0 * e); x.stroke(); x.globalAlpha = 1; } }
+    else if (a.mo === 'thrust') { const e = Math.sin(Math.min(1, ph / 0.5) * Math.PI); x.save(); x.translate(26 * e, -30 * e); sprite(); x.restore();
+      if (ph < 0.5) { x.fillStyle = col; x.globalAlpha = 0.8 * e; for (let k = 1; k <= 3; k++) x.fillRect(26 * e - k * 9, -30 * e - gy * z + k * 10, 5, 5); x.globalAlpha = 1; } }
+    else if (a.mo === 'cast') { const e = Math.sin(ph * Math.PI); x.save(); x.translate(0, -8 * e); sprite(); x.restore();
+      x.fillStyle = col; for (let k = 0; k < 12; k++) { const an = k * 0.52 + ph * 5, rr = 8 + ph * 46 + (k % 3) * 6; x.globalAlpha = Math.max(0, 0.9 - ph); x.fillRect(Math.round((w / 2 - gx) * z + Math.cos(an) * rr), Math.round(-gy * z - 8 * e + Math.sin(an) * rr * 0.7), 5, 5); } x.globalAlpha = 1; }
+    else if (a.mo === 'shoot') { const kick = Math.max(0, 1 - ph * 7); x.save(); x.translate(-7 * kick, 0); sprite(); x.restore();
+      x.fillStyle = col; const px = (w - gx) * z + ph * 150, py = Math.round((h * 0.35 - gy) * z); for (let k = 0; k < 5; k++) { x.globalAlpha = Math.max(0, (1 - ph) * (1 - k * 0.2)); x.fillRect(Math.round(px - k * 9), py, 7 - k, 5); } x.globalAlpha = 1; }
+    else { x.save(); x.translate(0, Math.round(Math.sin(ph * 2 * Math.PI)) * 2); sprite(); x.restore(); }
+    x.restore();
+    x.fillStyle = '#cbd5e1'; x.font = '13px system-ui, sans-serif'; x.textAlign = 'center';
+    x.fillText(a.mo ? ({ swing: 'Swing', thrust: 'Thrust', cast: 'Cast', shoot: 'Shoot' })[a.mo] + ' · ' + a.ty + ' damage' : 'Carried: it does not attack', W / 2, H - 14);
+  }
+  (function loop(t) { if (S.mode === 'gear' && S.made && S.made.anim) gearFrame($('out').getContext('2d'), S.made.anim, t || 0); requestAnimationFrame(loop); })();
+
+  function make() {
+    S.made = null; $('go').disabled = true;
+    if (!S.img) { $('info').textContent = 'Choose a picture to begin.'; monBar(); return; }
+    say('Working…', 'wait');
+    setTimeout(() => {                                    // let the screen show "Working" first: a fine character takes a second or two on a phone
+      const c = $('out'), x = c.getContext('2d'); x.fillStyle = S.mode === 'mon' ? '#aaaaa8' : '#1d2a44'; x.fillRect(0, 0, c.width, c.height);
+      try { const m = S.mode === 'hero' ? makeHero() : S.mode === 'gear' ? makeGear() : makeMon(); m.draw(x); $('info').textContent = m.info;
+        if (m.wait) say(m.ready, ''); else { S.made = m; $('go').disabled = false; say(S.mode === 'mon' ? 'Ready. Save the print files.' : APP ? 'Ready. Press the button, then hold a blank card to the phone.' : 'Ready.', ''); } }
+      catch (e) { $('info').textContent = ''; say(e.message || String(e), 'bad'); }
+      monBar();
+    }, 30);
+  }
+  function download(name, data, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: type || 'application/octet-stream' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); }
+  $('go').onclick = () => { const m = S.made; if (!m) return;
+    if (S.mode === 'mon') { const f = m.mon, files = [{ name: f.name + '.3mf', data: StandeeMaker.model3mf(f.fig, f.name) }].concat(f.fig.parts.map(p => ({ name: f.name + ' - ' + p.name + '.stl', data: StandeeMaker.stl(p) })),
+        [{ name: f.name + '.json', data: JSON.stringify({ about: 'Monster art made with the card writer', name: f.name, pal: f.pal, rows: f.rows }, null, 1) }]);
+      const z = StandeeMaker.zip(files), zname = 'standee_' + f.name + '.zip';
+      if (APP) { const where = APP.saveFile(zname, b64(z)); say(where ? 'Saved ' + where + '\nIt holds the .3mf, an STL for each colour, and the pixel art.' : 'The files could not be saved.', where ? 'ok' : 'bad'); }
+      else { download(zname, z, 'application/zip'); say('Saved ' + zname, 'ok'); }
+      return; }
+    if (APP) { APP.writeCard(hx(m.bytes), m.title); say('Hold a blank card flat against the back of the phone.\n' + m.title + ' · ' + m.bytes.length + ' bytes', 'wait'); }
+    else { download(m.file, JSON.stringify(m.json, null, 1), 'application/json'); say('Saved ' + m.file + '. Put it in tools/nfc_cards/custom_art/ and run gen_payloads.js.', 'ok'); } };
+  // the app calls these when a card has been written, or could not be
+  window.onCardWritten = msg => say('✓ ' + msg + '\nHold another blank for one more copy.', 'ok');
+  window.onCardFailed = msg => say(msg, 'bad');
+  window.CreatePage = { S, C, M, make, setMode, takePicture, drawCrop, useCrop };
+  setMode('hero');
+})();
+</script>
+</body>
+</html>
