@@ -39,13 +39,47 @@
   .sw { width: 46px; height: 46px; padding: 0; border-radius: 10px; border: 3px solid var(--line); font-size: 18px; }
   .sw.on { border-color: var(--amber); box-shadow: 0 0 0 2px var(--amber); }
   #fils .sw { width: 38px; height: 38px; }
-  #out.edit { width: 100%; touch-action: none; }
+  #outwrap { overflow: auto; border-radius: 10px; }
+  #out.edit { max-width: none; touch-action: none; border-radius: 0; }
+  #out.edit.move { touch-action: auto; }
+  .item { display: flex; align-items: center; gap: 8px; background: var(--line); border-radius: 10px; padding: 8px 10px; margin-top: 6px; font-size: 14px; }
+  .item b { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .item span { color: var(--dim); font-size: 12px; }
+  .item button { padding: 7px 10px; border-radius: 8px; background: var(--panel); font-size: 13px; }
+  input.txt { width: 100%; font: inherit; padding: 10px; border-radius: 10px; border: 0; background: var(--line); color: var(--text); }
+  body { max-width: 760px; margin: 0 auto; }
+  /* the art editor: a page of its own over everything else. Upright: picture above, tools below. On its side (a tablet,
+     a PC): picture on the left, tools in a column on the right. */
+  #ed { position: fixed; inset: 0; z-index: 50; background: #0b1220; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
+  #ed-top { display: flex; gap: 6px; padding: 8px; align-items: center; } #ed-top b { flex: 1; font-size: 14px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #ed-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #ed-mid { flex: 1; min-height: 0; min-width: 0; position: relative; touch-action: none; }
+  #ed-cv { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; border-radius: 0; background: #0b1220; touch-action: none; image-rendering: auto; }
+  #ed-ref { position: absolute; top: 8px; right: 8px; max-width: 34%; max-height: 40%; border: 2px solid var(--amber); border-radius: 8px; pointer-events: none; image-rendering: auto; background: #000; }
+  #ed-hint { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 12.5px; color: var(--dim); pointer-events: none; text-shadow: 0 1px 2px #000; }
+  #ed-rail { display: flex; gap: 6px; padding: 8px; justify-content: center; background: #0f172a; order: 1; }
+  #ed-pal { order: 2; display: flex; gap: 8px; padding: 2px 8px 12px; justify-content: center; align-items: center; background: #0f172a; flex-wrap: wrap; }
+  #ed button { background: var(--panel); border-radius: 12px; padding: 9px 12px; font-size: 14px; }
+  #ed button.ic { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; position: relative; flex: none; color: var(--soft); }
+  #ed button.ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  #ed button.ic svg .f { fill: currentColor; }
+  #ed button.ic.on { background: var(--amber); color: #0f172a; }
+  #ed button.ic.more::after { content: ''; position: absolute; right: 4px; bottom: 4px; border: 4px solid transparent; border-right-color: currentColor; border-bottom-color: currentColor; opacity: .7; }
+  #ed button.go2 { background: var(--green); font-weight: 700; }
+  #ed .sw { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 3px solid #0f172a; box-shadow: 0 0 0 2px var(--line); flex: none; }
+  #ed .sw.on { box-shadow: 0 0 0 3px var(--amber); transform: scale(1.12); }
+  #ed .sw.add { background: var(--panel); color: var(--soft); font-size: 20px; }
+  #ed-fly, #ed-menu { position: fixed; z-index: 60; background: #1e293b; border: 1px solid var(--line); border-radius: 14px; padding: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+  #ed-fly { display: flex; gap: 6px; flex-wrap: wrap; max-width: min(320px, 92vw); } #ed-fly .sw { width: 34px; height: 34px; }
+  #ed-fly .cap { flex-basis: 100%; font-size: 12px; color: var(--dim); margin: 0 2px 2px; }
+  #ed-menu { right: 8px; top: 60px; display: flex; flex-direction: column; gap: 4px; min-width: 210px; }
+  #ed-menu button { text-align: left; background: transparent; padding: 11px 12px; } #ed-menu button:hover { background: var(--line); } #ed-menu button.on { background: transparent; color: var(--text); } #ed-menu button.on::after { content: '✓'; float: right; color: var(--amber); }
+  @media (orientation: landscape) and (min-width: 700px) { #ed-body { flex-direction: row; flex-wrap: wrap; } #ed-rail { flex-direction: column; justify-content: flex-start; order: 0; } #ed-mid { order: 1; height: calc(100% - 62px); flex: 1 1 0; } #ed-pal { order: 2; flex-basis: 100%; padding-top: 8px; } }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <h1>Create a custom card</h1>
-<p class="lead">Draw it in dark pen on plain paper. Take a photo of it straight on, or choose one, then crop to the drawing.</p>
+<p class="lead">Draw it in dark pen on plain paper. Take a photo of it straight on, or choose one, then crop to the drawing. Or draw it here on a blank canvas. Either way it can be painted on in the art editor.</p>
 
 <div class="modes">
   <button id="m-hero" class="on">Character</button>
@@ -64,6 +98,7 @@
     <div class="two" style="margin-top:8px"><button id="snap" class="on">Take it</button><button id="nosnap">Cancel</button></div>
     <p class="note" style="text-align:center">Hold the phone flat over the drawing, with the whole drawing in view.</p>
   </div>
+  <button id="blank" style="width:100%;margin-top:8px;background:var(--line)">Or draw it here: a blank canvas</button>
   <div id="cropbox" hidden>
     <canvas id="src" width="10" height="10" style="margin-top:10px;touch-action:none"></canvas>
     <p class="note" style="text-align:center">Drag the corners to crop to the drawing. <a href="#" id="whole" style="color:var(--amber)">Use the whole picture</a></p>
@@ -97,24 +132,44 @@
 
 <div class="card">
   <h2>3. How it comes out</h2>
-  <canvas id="out" width="276" height="336"></canvas>
+  <div id="outwrap"><canvas id="out" width="276" height="336"></canvas></div>
   <div class="info" id="info">Choose a picture to begin.</div>
   <div id="monbar" hidden>
     <div id="mon-rough" class="two" style="margin-top:10px"><button id="e-edit" class="on">Edit the pixels</button><button id="e-skip">It is right: add the base</button></div>
-    <div id="mon-edit" hidden>
-      <div id="pal"></div>
-      <div class="two" style="margin-top:8px"><button id="e-undo">Undo</button><button id="e-col">Change this colour</button></div>
-      <div id="fils" hidden></div>
-      <div class="two" style="margin-top:8px"><button id="e-reset">Start again</button><button id="e-done" class="on">Done: add the base</button></div>
-      <p class="note" style="text-align:center">Pick a colour, then touch or drag over the squares. The crossed square rubs out.</p>
-    </div>
+    <div id="mon-view" hidden style="margin-top:10px"><button id="e-edit2" style="width:100%;background:var(--line)">Edit the pixels</button></div>
     <div id="mon-final" hidden style="margin-top:10px"><button id="e-back" style="width:100%">Go back and edit the pixels</button></div>
   </div>
 </div>
 
 <button class="go" id="go" disabled>Write it to a card</button>
 <div id="status">Nothing made yet.</div>
+
+<div class="card" style="margin-top:12px">
+  <h2>4. The cloud</h2>
+  <div id="c-set" hidden>
+    <label for="c-url">The site's address</label><input class="txt" id="c-url" placeholder="https://arcane-ledgers.pages.dev" autocapitalize="off" autocomplete="off">
+    <label for="c-key">The team key</label><input class="txt" id="c-key" type="password" autocomplete="off">
+    <button id="c-ok" class="on" style="width:100%;margin-top:10px">Use these</button>
+  </div>
+  <div id="c-main">
+    <label for="c-name">Save what is shown above as</label><input class="txt" id="c-name" placeholder="its name">
+    <div class="two" style="margin-top:8px"><button id="c-save" class="on" disabled>Save to the cloud</button><button id="c-list">Show what is saved</button></div>
+    <div id="c-items"></div>
+    <p class="note" id="c-note"></p>
+  </div>
+</div>
 <p class="note" id="foot"></p>
+
+<div id="ed" hidden>
+  <div id="ed-top"><button id="ed-cancel">Cancel</button><b id="ed-title">Art editor</b><button id="ed-undo" class="ic" title="Undo"></button><button id="ed-redo" class="ic" title="Redo"></button><button id="ed-more" class="ic" title="More"></button><button id="ed-done" class="go2">Done</button></div>
+  <div id="ed-body">
+    <div id="ed-rail"></div>
+    <div id="ed-mid"><canvas id="ed-cv"></canvas><canvas id="ed-ref" hidden></canvas><div id="ed-hint"></div></div>
+    <div id="ed-pal"></div>
+  </div>
+  <div id="ed-fly" hidden></div>
+  <div id="ed-menu" hidden></div>
+</div>
 
 <script src="pack_art.js"></script>
 <script>var module = { exports: {} };</script>
@@ -128,7 +183,7 @@
 <script>
 (function () {
   const $ = id => document.getElementById(id), D = window.ART_DATA, APP = window.Android || null;       // APP: the Android card writer, when this page is inside it
-  const S = { mode: 'hero', img: null, made: null };
+  const S = { mode: 'hero', img: null, imgN: 0, made: null };
   const hx = b => Array.from(b).map(v => v.toString(16).padStart(2, '0')).join('');
   const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
   const record = (nfc, kind, durability) => { const p = [nfc & 255, nfc >> 8, kind, 1, 0, 0, durability, 0]; return p.concat([0x41, 0x4C, GearArt.crc8(p), 0]); };
@@ -187,7 +242,7 @@
   function useCrop() {
     const cw = Math.max(8, Math.round(C.x1 - C.x0)), ch = Math.max(8, Math.round(C.y1 - C.y0)), k = Math.min(1, 900 / Math.max(cw, ch)), w = Math.max(1, Math.round(cw * k)), h = Math.max(1, Math.round(ch * k));
     const t = document.createElement('canvas'); t.width = w; t.height = h; const x = t.getContext('2d', { willReadFrequently: true }); x.drawImage(C.full, C.x0, C.y0, cw, ch, 0, 0, w, h);
-    S.img = { data: x.getImageData(0, 0, w, h).data, w, h }; make();
+    S.img = { data: x.getImageData(0, 0, w, h).data, w, h }; S.imgN++; E.locked = false; $('c-name').dataset.auto = '1'; make();
   }
   (function cropTouch() {
     const c = $('src'), at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * C.w / r.width, (e.clientY - r.top) * C.h / r.height]; };
@@ -229,11 +284,204 @@
   $('gh').addEventListener('input', () => { $('ghv').textContent = $('gh').value; }); $('mr').addEventListener('input', () => { $('mrv').textContent = $('mr').value; });
   $('ghv').textContent = $('gh').value; $('mrv').textContent = $('mr').value;
 
-  // ---- the three makers. Each returns what to show and what to write or save.
-  function makeHero() {
+  // ---- The editor. Whatever is made (a character, a piece of gear, a monster) is first worked out from the picture, and
+  // is then a grid of squares (E.g) and a list of colours (E.pal) that can be painted on by hand. E.base is the rest of what
+  // was worked out (where it sits on the hero, where the eyes are, and so on); the card or the figure is always built
+  // from E.base and the grid as it stands now. The same holds for something loaded from the cloud.
+  // Stages: 'view' the finished thing, ready to write or save; 'edit' painting; and for a monster 'rough' (the bare
+  // pixel art) before 'view' (with its outline, plinth and tab).
+  const E = { key: '', mode: '', locked: false, base: null, g: null, pal: null, first: null, stage: 'view', sel: 1, undo: [], max: 4, zoom: 1, move: false }, PAD = 2, LET = 'abcdefgh';
+  const SWATCH = ['#000000', '#16161a', '#545454', '#a6a9aa', '#ffffff', '#7c2d12', '#b45309', '#f59e0b', '#fde68a', '#f4c9a0', '#c12e1f', '#ef4444', '#f472b6', '#9d2235', '#7e22ce', '#c084fc', '#1e3a8a', '#2563eb', '#38bdf8', '#0f766e', '#15803d', '#4ade80', '#a3e635', '#f4ee2a'];
+  const edGeo = () => { const c = $('out'), W = E.g[0].length, H = E.g.length, z = Math.max(1, Math.floor(Math.min(c.width / W, c.height / H))); return { W, H, z, ox: Math.floor((c.width - W * z) / 2), oy: Math.floor((c.height - H * z) / 2) }; };
+  const blankCol = (i, y) => E.mode === 'mon' ? ((i + y) & 1 ? '#b4b4b2' : '#a2a2a0') : ((i + y) & 1 ? '#22304d' : '#1a2640');
+  function edGrid(x) {
+    const c = $('out'), { W, H, z, ox, oy } = edGeo(), edit = false;
+    x.fillStyle = E.mode === 'mon' ? '#aaaaa8' : '#1d2a44'; x.fillRect(0, 0, c.width, c.height);
+    for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { const v = E.g[y][i];
+      if (v !== '.') { x.fillStyle = E.pal[LET.indexOf(v)]; x.fillRect(ox + i * z, oy + y * z, z, z); }
+      else if (edit) { x.fillStyle = blankCol(i, y); x.fillRect(ox + i * z, oy + y * z, z, z); } }
+  }
+  // start the editor on a piece of art: rows of letters, its colours, how many colours it may have, and the rest (base)
+  function edStart(mode, rows, pal, max, base) {
+    const w = rows[0].length, blank = () => new Array(w + PAD * 2).fill('.');
+    E.g = []; for (let i = 0; i < PAD; i++) E.g.push(blank()); rows.forEach(row => E.g.push(blank().map((v, i) => row[i - PAD] || '.'))); for (let i = 0; i < PAD; i++) E.g.push(blank());
+    E.mode = mode; E.pal = pal.slice(0, max); E.max = max; E.base = base; E.first = { g: E.g.map(q => q.slice()), pal: E.pal.slice() }; E.stage = mode === 'mon' ? 'rough' : 'view'; E.sel = Math.min(1, E.pal.length - 1); E.undo = []; E.zoom = 1; E.move = false;
+  }
+  // the grid as it stands: trimmed rows, and how far their corner has moved from where the art began (in squares)
+  function edRows() {
+    const all = E.g.map(q => q.join('')); if (!all.some(q => /[^.]/.test(q))) return null;
+    const t = CardArt.trim(all); return { rows: t.rows, dx: t.left - PAD, dy: t.top - PAD };
+  }
+  function edBar() {
+    const mine = !!E.g && E.mode === S.mode;
+    $('monbar').hidden = !mine; if (!mine) return;
+    $('mon-rough').hidden = E.stage !== 'rough'; $('mon-final').hidden = !(E.stage === 'view' && E.mode === 'mon'); $('mon-view').hidden = !(E.stage === 'view' && E.mode !== 'mon');
+  }
+  const editNow = () => Ed.open({ g: E.g, pal: E.pal, max: E.max, first: E.first, swatches: E.mode === 'mon' ? StandeeMaker.FILS.map(c => c[1]) : SWATCH, paper: E.mode === 'mon' ? '#aaaaa8' : '#1d2a44',
+    title: E.mode === 'hero' ? 'Character' : E.mode === 'gear' ? 'Gear' : 'Monster' }, (g, pal) => { E.g = g; E.pal = pal; E.edited = true; E.stage = 'view'; make(); });
+  $('e-edit').onclick = editNow; $('e-edit2').onclick = editNow; $('e-back').onclick = editNow; $('e-skip').onclick = () => { E.stage = 'view'; make(); };
+
+  // ---- The art editor: a page of its own. It is given a grid and its colours and hands back the painted ones.
+  // One finger (or the mouse) uses the chosen tool; two fingers, or the mouse wheel, zoom and slide the picture.
+  const Ed = (function () {
+    const el = $('ed'), cv = $('ed-cv'), x = cv.getContext('2d'), ref = $('ed-ref');
+    let g, pal, max, sw, paper, cb, first, W, H, tool = 'pen', size = 1, mirror = false, grid = true, filled = false, sel = 1, undo = [], redo = [], z = 8, ox = 0, oy = 0, act = null, pinch = null, raf = 0;
+    const ptr = new Map();
+    const TOOLS = [['pen', 'Pencil', 'Draw with the chosen colour.'], ['erase', 'Eraser', 'Rub squares out.'], ['fill', 'Fill', 'Fill an area with the chosen colour.'], ['line', 'Line', 'Drag from one end to the other.'], ['box', 'Box', 'Drag from corner to corner.'],
+      ['oval', 'Oval', 'Drag from corner to corner.'], ['pick', 'Pick', 'Touch a square to take its colour.'], ['shift', 'Shift', 'Drag to move the whole drawing.'], ['hand', 'View', 'Drag to slide the view. Two fingers zoom at any time.']];
+    const snap = () => ({ g: g.map(r => r.slice()), pal: pal.slice() }), keep = () => { undo.push(snap()); if (undo.length > 60) undo.shift(); redo = []; };
+    const letter = () => tool === 'erase' || sel < 0 ? '.' : LET[sel], ink = () => letter() === '.' ? paper : pal[sel];
+    function measure() { const r = cv.parentElement.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = Math.max(50, Math.round(r.width * d)); cv.height = Math.max(50, Math.round(r.height * d)); }
+    function fit() { z = Math.max(1, Math.min(cv.width / W, cv.height / H) * 0.94); ox = (cv.width - W * z) / 2; oy = (cv.height - H * z) / 2; }
+    function draw() {
+      raf = 0; x.fillStyle = '#0b1220'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = paper; x.fillRect(ox, oy, W * z, H * z);
+      const cz = Math.ceil(z);
+      for (let y = 0; y < H; y++) { const row = g[y]; for (let i = 0; i < W; i++) { const v = row[i]; if (v !== '.') { x.fillStyle = pal[LET.indexOf(v)]; x.fillRect(Math.floor(ox + i * z), Math.floor(oy + y * z), cz, cz); } } }
+      if (act && act.preview) { x.fillStyle = ink(); x.globalAlpha = 0.8; act.preview.forEach(([i, y]) => { if (i >= 0 && y >= 0 && i < W && y < H) x.fillRect(Math.floor(ox + i * z), Math.floor(oy + y * z), cz, cz); }); x.globalAlpha = 1; }
+      if (grid && z >= 7) { x.strokeStyle = 'rgba(255,255,255,.11)'; x.lineWidth = 1; x.beginPath();
+        for (let i = 0; i <= W; i++) { const px = Math.round(ox + i * z) + 0.5; x.moveTo(px, oy); x.lineTo(px, oy + H * z); } for (let y = 0; y <= H; y++) { const py = Math.round(oy + y * z) + 0.5; x.moveTo(ox, py); x.lineTo(ox + W * z, py); } x.stroke(); }
+      if (mirror) { x.strokeStyle = '#f59e0b'; x.lineWidth = 2; x.beginPath(); x.moveTo(ox + W * z / 2, oy); x.lineTo(ox + W * z / 2, oy + H * z); x.stroke(); }
+    }
+    const paint = () => { if (!raf) raf = requestAnimationFrame(draw); };
+    const pos = e => { const r = cv.getBoundingClientRect(), d = cv.width / r.width; return [(e.clientX - r.left) * d, (e.clientY - r.top) * d]; };
+    const at = e => { const p = pos(e); return [Math.floor((p[0] - ox) / z), Math.floor((p[1] - oy) / z)]; };
+    const set = (i, y, v) => { if (i >= 0 && y >= 0 && i < W && y < H) g[y][i] = v; };
+    const put = (i, y, v) => { set(i, y, v); if (mirror) set(W - 1 - i, y, v); };
+    const dab = (i, y, v) => { const o = Math.floor((size - 1) / 2); for (let b = 0; b < size; b++) for (let a = 0; a < size; a++) put(i - o + a, y - o + b, v); };
+    const lineCells = (a, b) => { const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), 1), out = []; for (let k = 0; k <= n; k++) out.push([Math.round(a[0] + (b[0] - a[0]) * k / n), Math.round(a[1] + (b[1] - a[1]) * k / n)]); return out; };
+    const boxCells = (a, b) => { const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), out = []; for (let y = y0; y <= y1; y++) for (let i = x0; i <= x1; i++) if (filled || i === x0 || i === x1 || y === y0 || y === y1) out.push([i, y]); return out; };
+    const ovalCells = (a, b) => { const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2 + 0.5, ry = (y1 - y0) / 2 + 0.5, out = [];
+      const inside = (i, y) => ((i - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+      for (let y = y0; y <= y1; y++) for (let i = x0; i <= x1; i++) if (inside(i, y) && (filled || !(inside(i - 1, y) && inside(i + 1, y) && inside(i, y - 1) && inside(i, y + 1)))) out.push([i, y]); return out; };
+    function flood(i, y, v) { if (i < 0 || y < 0 || i >= W || y >= H) return; const from = g[y][i]; if (from === v) return; const st = [[i, y]];
+      while (st.length) { const [a, b] = st.pop(); if (a < 0 || b < 0 || a >= W || b >= H || g[b][a] !== from) continue; g[b][a] = v; st.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); } }
+    const two = () => { const p = [...ptr.values()]; return { d: Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) || 1, cx: (p[0][0] + p[1][0]) / 2, cy: (p[0][1] + p[1][1]) / 2 }; };
+    const zoomAt = (nz, cx, cy, from) => { const f = from || { z, ox, oy }, lim = Math.max(1, Math.min(cv.width / W, cv.height / H) * 0.5); nz = Math.max(lim, Math.min(120, nz)); const wx = (cx - f.ox) / f.z, wy = (cy - f.oy) / f.z; z = nz; ox = cx - wx * z; oy = cy - wy * z; };
+    cv.addEventListener('pointerdown', e => {
+      try { cv.setPointerCapture(e.pointerId); } catch (er) { } ptr.set(e.pointerId, pos(e)); e.preventDefault();
+      if (ptr.size === 2) { if (act && act.kept) { const u = undo.pop(); if (u) { g = u.g; pal = u.pal; } } act = null; const t = two(); pinch = { d: t.d, cx: t.cx, cy: t.cy, z, ox, oy }; paint(); return; }
+      if (ptr.size > 2) return;
+      const c = at(e), v = letter();
+      if (tool === 'pen' || tool === 'erase') { keep(); act = { kind: 'draw', last: c, kept: true }; dab(c[0], c[1], v); }
+      else if (tool === 'fill') { keep(); flood(c[0], c[1], v); if (mirror) flood(W - 1 - c[0], c[1], v); act = { kind: 'tap', kept: true }; }      // (kept: a second finger coming down for a zoom takes this back)
+      else if (tool === 'line' || tool === 'box' || tool === 'oval') act = { kind: tool, a: c, preview: [c] };
+      else if (tool === 'pick') { const q = c[0] >= 0 && c[1] >= 0 && c[0] < W && c[1] < H ? g[c[1]][c[0]] : '.'; if (q !== '.') { sel = LET.indexOf(q); tool = 'pen'; bar(); } }
+      else if (tool === 'shift') { keep(); act = { kind: 'shift', a: c, base: g.map(r => r.slice()), kept: true }; }
+      else if (tool === 'hand') act = { kind: 'hand', p: pos(e), ox, oy };
+      paint(); buttons();
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, pos(e)); e.preventDefault();
+      if (pinch && ptr.size >= 2) { const t = two(); zoomAt(pinch.z * t.d / pinch.d, pinch.cx, pinch.cy, pinch); ox += t.cx - pinch.cx; oy += t.cy - pinch.cy; paint(); return; }
+      if (!act) return; const c = at(e);
+      if (act.kind === 'draw') { lineCells(act.last, c).forEach(q => dab(q[0], q[1], letter())); act.last = c; }
+      else if (act.kind === 'line') act.preview = lineCells(act.a, c); else if (act.kind === 'box') act.preview = boxCells(act.a, c); else if (act.kind === 'oval') act.preview = ovalCells(act.a, c);
+      else if (act.kind === 'shift') { const dx = c[0] - act.a[0], dy = c[1] - act.a[1]; g = act.base.map((r, y) => r.map((v, i) => { const sy = y - dy, sx = i - dx; return sy >= 0 && sy < H && sx >= 0 && sx < W ? act.base[sy][sx] : '.'; })); }
+      else if (act.kind === 'hand') { const p = pos(e); ox = act.ox + p[0] - act.p[0]; oy = act.oy + p[1] - act.p[1]; }
+      paint();
+    });
+    const up = e => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; if (ptr.size) return;
+      if (act && act.preview) { keep(); const v = letter(); act.preview.forEach(q => act.kind === 'line' ? dab(q[0], q[1], v) : put(q[0], q[1], v)); }
+      act = null; paint(); buttons(); };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', e => { e.preventDefault(); const p = pos(e); zoomAt(z * (e.deltaY < 0 ? 1.2 : 1 / 1.2), p[0], p[1]); paint(); }, { passive: false });
+    // The tools are a rail of pictures. A tap chooses one. Holding one down (or tapping the one already chosen, or a
+    // right click) opens what goes with it: the size of the pencil and the eraser, which shape, a colour's own colour.
+    const svg = d => '<svg viewBox="0 0 24 24">' + d + '</svg>';
+    const ICON = {
+      pen: svg('<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>'), erase: svg('<path d="M4 15l9-9 6 6-7 7H8z"/><path d="M9 10l6 6"/><path d="M12 19h8"/>'),
+      fill: svg('<path d="M5 12l7-7 7 7-6 6a2 2 0 0 1-3 0l-5-5z"/><path d="M9 4l3 3"/><path class="f" d="M20 15s1.5 2 1.5 3.2a1.5 1.5 0 0 1-3 0C18.500 17 20 15 20 15z"/>'),
+      line: svg('<path d="M5 19L19 5"/>'), box: svg('<rect x="4" y="6" width="16" height="12" rx="1"/>'), oval: svg('<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>'),
+      boxf: svg('<rect class="f" x="4" y="6" width="16" height="12" rx="1"/>'), ovalf: svg('<ellipse class="f" cx="12" cy="12" rx="8.5" ry="6.5"/>'),
+      pick: svg('<path d="M13 7l4 4"/><path d="M15 5a2.100 2.100 0 0 1 4 4l-2 2-4-4z"/><path d="M12 8l-7 7v4h4l7-7"/>'),
+      shift: svg('<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>'),
+      hand: svg('<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l6 6"/><path d="M8 10.500h5M10.500 8v5"/>'),
+      undo: svg('<path d="M8 7l-4 4 4 4"/><path d="M4 11h10a5 5 0 0 1 0 10h-3"/>'), redo: svg('<path d="M16 7l4 4-4 4"/><path d="M20 11H10a5 5 0 0 0 0 10h3"/>'), more: svg('<circle class="f" cx="5" cy="12" r="1.600"/><circle class="f" cx="12" cy="12" r="1.600"/><circle class="f" cx="19" cy="12" r="1.600"/>')
+    };
+    const NAME = { pen: 'Pencil', erase: 'Eraser', fill: 'Fill an area', line: 'Line', box: 'Box', oval: 'Oval', pick: 'Pick a colour from the drawing', shift: 'Move the whole drawing', hand: 'Slide the view (two fingers zoom at any time)' };
+    let shape = 'line', flyFor = null;
+    const fly = $('ed-fly'), menu = $('ed-menu');
+    const shut = () => { fly.hidden = true; menu.hidden = true; flyFor = null; };
+    // a tap does one thing, a hold (or a right click) another
+    function press(b, tap, hold) {
+      let t = 0, held = false;
+      b.addEventListener('pointerdown', () => { held = false; if (hold) t = setTimeout(() => { held = true; hold(b); }, 420); });
+      const end = () => clearTimeout(t); b.addEventListener('pointerup', end); b.addEventListener('pointerleave', end); b.addEventListener('pointercancel', end);
+      b.addEventListener('click', e => { if (held) { held = false; e.preventDefault(); return; } tap(b); });
+      b.addEventListener('contextmenu', e => { e.preventDefault(); if (hold) { held = false; hold(b); } });
+    }
+    function flyAt(b, key, build) {
+      if (!fly.hidden && flyFor === key) { shut(); return; }
+      menu.hidden = true; fly.innerHTML = ''; build(fly); fly.hidden = false; flyFor = key;
+      const r = b.getBoundingClientRect(), w = fly.offsetWidth, h = fly.offsetHeight, side = getComputedStyle($('ed-rail')).flexDirection === 'column' && b.parentElement.id === 'ed-rail';
+      let left = side ? r.right + 8 : r.left + r.width / 2 - w / 2, top = side ? r.top : r.top - h - 8;
+      fly.style.left = Math.max(6, Math.min(window.innerWidth - w - 6, left)) + 'px'; fly.style.top = Math.max(6, Math.min(window.innerHeight - h - 6, top)) + 'px';
+    }
+    const cap = (box, t) => { const c = document.createElement('div'); c.className = 'cap'; c.textContent = t; box.appendChild(c); };
+    const icon = (box, key, on, more) => { const b = document.createElement('button'); b.className = 'ic' + (on ? ' on' : '') + (more ? ' more' : ''); b.innerHTML = ICON[key]; b.title = NAME[key] || ''; box.appendChild(b); return b; };
+    const sizes = b => flyAt(b, 'size', box => { cap(box, 'How thick'); [1, 2, 3, 4].forEach(n => { const k = document.createElement('button'); k.className = 'ic' + (size === n ? ' on' : ''); k.innerHTML = svg('<rect class="f" x="' + (12 - n * 2) + '" y="' + (12 - n * 2) + '" width="' + n * 4 + '" height="' + n * 4 + '"/>'); k.onclick = () => { size = n; shut(); bar(); }; box.appendChild(k); }); });
+    const shapes = b => flyAt(b, 'shape', box => { cap(box, 'Which shape'); [['line', false], ['box', false], ['oval', false], ['box', true], ['oval', true]].forEach(([t, f]) => { const k = icon(box, t + (f ? 'f' : ''), tool === t && (t === 'line' || filled === f)); k.onclick = () => { shape = t; tool = t; if (t !== 'line') filled = f; shut(); bar(); }; }); });
+    const colours = (b, j) => flyAt(b, 'col' + j, box => { cap(box, 'Change this colour everywhere it is used'); sw.forEach(c => { const k = document.createElement('button'); k.className = 'sw'; k.style.background = c; k.onclick = () => { keep(); pal[j] = c; shut(); bar(); paint(); }; box.appendChild(k); }); });
+    function buttons() { $('ed-undo').disabled = !undo.length; $('ed-redo').disabled = !redo.length; }
+    function bar() {
+      const rail = $('ed-rail'); rail.innerHTML = '';
+      const tl = (key, t, hold) => { const b = icon(rail, key, tool === t, !!hold); press(b, () => { if (tool === t && hold) { hold(b); return; } shut(); tool = t; bar(); }, hold); return b; };
+      tl('pen', 'pen', sizes); tl('erase', 'erase', sizes); tl('fill', 'fill');
+      { const isShape = tool === 'line' || tool === 'box' || tool === 'oval', b = icon(rail, shape + (shape !== 'line' && filled ? 'f' : ''), isShape, true); press(b, () => { if (isShape) { shapes(b); return; } shut(); tool = shape; bar(); }, shapes); }
+      tl('pick', 'pick'); tl('shift', 'shift'); tl('hand', 'hand');
+      $('ed-hint').textContent = (NAME[tool] || '') + (tool === 'pen' || tool === 'erase' ? ' · size ' + size : '') + (mirror ? ' · mirrored' : '') + ' — hold a tool or a colour for more';
+      const p = $('ed-pal'); p.innerHTML = '';
+      pal.forEach((c, j) => { const b = document.createElement('button'); b.className = 'sw' + (sel === j && tool !== 'erase' ? ' on' : ''); b.style.background = c; p.appendChild(b);
+        press(b, () => { if (sel === j && tool !== 'erase') { colours(b, j); return; } shut(); sel = j; if (tool === 'erase' || tool === 'pick' || tool === 'shift' || tool === 'hand') tool = 'pen'; bar(); }, () => { sel = j; colours(b, j); }); });
+      if (pal.length < max) { const b = document.createElement('button'); b.className = 'sw add'; b.textContent = '+'; b.title = 'Another colour'; b.onclick = () => { keep(); pal.push('#ffffff'); sel = pal.length - 1; if (tool === 'erase') tool = 'pen'; bar(); colours($('ed-pal').children[sel], sel); }; p.appendChild(b); }
+      buttons();
+    }
+    $('ed-undo').innerHTML = ICON.undo; $('ed-redo').innerHTML = ICON.redo; $('ed-more').innerHTML = ICON.more;
+    $('ed-more').onclick = () => {
+      if (!menu.hidden) { shut(); return; } shut(); menu.innerHTML = '';
+      const it = (text, on, fn) => { const b = document.createElement('button'); b.textContent = text; if (on) b.className = 'on'; b.onclick = () => { shut(); fn(); }; menu.appendChild(b); };
+      it('Mirror: paint both sides at once', mirror, () => { mirror = !mirror; bar(); paint(); });
+      it('Show the grid', grid, () => { grid = !grid; paint(); });
+      if (S.img) it('Show the photo in the corner', !ref.hidden, () => { ref.hidden = !ref.hidden; });
+      it('Flip left to right', false, () => { keep(); g = g.map(r => r.slice().reverse()); paint(); buttons(); });
+      it('Fit the picture to the screen', false, () => { fit(); paint(); });
+      it('Start again', false, () => { keep(); g = first.g.map(r => r.slice()); pal = first.pal.slice(); if (sel >= pal.length) sel = pal.length - 1; bar(); paint(); });
+      menu.hidden = false;
+    };
+    cv.addEventListener('pointerdown', shut, true);
+    $('ed-undo').onclick = () => { shut(); const u = undo.pop(); if (!u) return; redo.push(snap()); g = u.g; pal = u.pal; if (sel >= pal.length) sel = pal.length - 1; bar(); paint(); };
+    $('ed-redo').onclick = () => { shut(); const u = redo.pop(); if (!u) return; undo.push(snap()); g = u.g; pal = u.pal; bar(); paint(); };
+    const close = () => { shut(); el.hidden = true; document.body.style.overflow = ''; ptr.clear(); act = null; pinch = null; };
+    $('ed-cancel').onclick = () => { if (undo.length && !confirm('Leave without keeping what you painted?')) return; close(); };
+    $('ed-done').onclick = () => { const G = g, P = pal, fn = cb; close(); fn(G, P); };
+    window.addEventListener('resize', () => { if (el.hidden) return; measure(); fit(); paint(); });
+    function open(o, done) {
+      g = o.g.map(r => r.slice()); pal = o.pal.slice(); max = o.max; sw = o.swatches; paper = o.paper; cb = done; first = o.first || { g: o.g.map(r => r.slice()), pal: o.pal.slice() };
+      W = g[0].length; H = g.length; undo = []; redo = []; tool = 'pen'; sel = Math.min(Math.max(sel, 0), pal.length - 1); if (pal.length > 1 && sel === 0 && !o.keepSel) sel = 1; $('ed-title').textContent = (o.title || 'Art') + ' · ' + (W - PAD * 2) + ' × ' + (H - PAD * 2);
+      ref.hidden = true; if (S.img) { const t = document.createElement('canvas'); t.width = S.img.w; t.height = S.img.h; t.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(S.img.data), S.img.w, S.img.h), 0, 0); const k = Math.min(1, 360 / Math.max(S.img.w, S.img.h)); ref.width = Math.round(S.img.w * k); ref.height = Math.round(S.img.h * k); ref.getContext('2d').drawImage(t, 0, 0, ref.width, ref.height); }
+      el.hidden = false; document.body.style.overflow = 'hidden'; measure(); fit(); bar(); draw();
+    }
+    return { open, isOpen: () => !el.hidden, state: () => ({ g, pal, tool, z, W, H }), setTool: (t, f) => { tool = t; if (t === 'line' || t === 'box' || t === 'oval') shape = t; if (f != null) filled = !!f; bar(); }, pickColour: j => { sel = j; bar(); } };
+  })();
+
+  // A blank canvas: nothing is worked out from a picture; the editor opens on an empty grid of the right size.
+  const HEROPAL = ['#16161a', '#f4c9a0', '#2563eb', '#a6a9aa', '#7c2d12', '#f59e0b', '#ffffff'];
+  $('blank').onclick = () => {
+    const rows = (w, h) => new Array(h).fill('.'.repeat(w));
+    if (S.mode === 'hero') { const hero = D.heroes.find(h => h.id === $('who').value);
+      edStart('hero', rows(D.w, D.h), HEROPAL, 7, { hero: hero.id, nfc: hero.nfc, name: hero.name, cell: 6, packed: 1, ox: 0, oy: 0, robe: hero.robe ? 1 : 0, polish: 1, an: hero.an.map(a => ({ ...a })) }); }
+    else if (S.mode === 'gear') edStart('gear', rows(24, 40), ['#16161a', '#a6a9aa', '#b45309'], 3, { w0: 24, h0: 40, dx: null, dy: null });
+    else edStart('mon', rows(32, 30), ['#000000', '#00AE42', '#C12E1F', '#FFFFFF'], 4, { outlined: false });
+    E.locked = true; E.key = 'blank|' + Date.now(); E.stage = 'view'; $('c-name').dataset.auto = '1'; edBar(); editNow();
+  };
+
+  // ---- the three makers. Each has two halves: "from the picture" works the art out and starts the editor on it;
+  // "build" makes the card or the figure from the editor's grid as it stands, and returns what to show and write or save.
+  const NOTHING = 'Nothing was found in the picture. Is it dark pen on plain paper?';
+  function heroFromPicture() {
     const hero = D.heroes.find(h => h.id === $('who').value), size = (rows, pal) => BodyArt.bodySize(CardArt.trim(rows).rows, pal.length, true, true);
     const r = CardArt.convertFine(S.img, { parts: true, capW: 44, capH: 54, maxH: 52, colours: 7, stretch: 1.4, head: 1.8, roles: $('auto').checked ? hero.id : null }, BodyArt.BODY_MAX, size);
-    if (r.empty) throw new Error('Nothing was found in the picture. Is it dark pen on plain paper?');
+    if (r.empty) throw new Error(NOTHING);
     const t = CardArt.trim(r.rows), rows = t.rows, w = rows[0].length, h = rows.length, cell = r.cell || 6, F = 6 / cell;
     const j = { hero: hero.id, nfc: hero.nfc, name: hero.name, cell, packed: 1, ox: Math.max(0, Math.round((D.w * F - w) / 2)), oy: Math.max(0, Math.floor(52 * F) - h), robe: hero.robe ? 1 : 0, polish: 1, an: hero.an.map(a => ({ ...a })), pal: r.pal, rows };
     if (r.headRows > t.top) j.neck = r.headRows - t.top;
@@ -242,90 +490,61 @@
     const mid = X => { const ys = []; for (let y = top + Math.floor(ch * 0.25); y < top + ch * 0.8; y++) if (full(X, y)) ys.push(y); return ys.length ? ys[ys.length >> 1] : -1; };
     let L = 0, R = D.w - 1; while (L < D.w && mid(L) < 0) L++; while (R >= 0 && mid(R) < 0) R--;
     if (L < R) { j.an[0].x = L + 1; j.an[0].y = mid(L); j.an[1].x = R - 1; j.an[1].y = mid(R); j.an[2].x = Math.round((L + R) / 2); j.an[2].y = top + Math.round(ch * 0.45); }
-    const block = BodyArt.bodyBlock(j), dec = BodyArt.bodyDecode(block); if (!dec) throw new Error('The puck would not take this picture.');
-    const bytes = record(hero.nfc, 4, 0).concat(BodyArt.bodyExtra(j));
-    return { title: hero.name + ' (drawn)', bytes, json: j, file: 'hero_' + hero.id + '.json', info: `${w} × ${h} squares, ${r.pal.length} colours, ${block.length} of ${BodyArt.BODY_MAX} bytes` + (j.eyes ? ' · it will blink' : ''),
+    edStart('hero', rows, r.pal, 7, j);
+  }
+  function heroBuild() {
+    const g = edRows(); if (!g) throw new Error('There is nothing left of the character. Paint some squares, or press Start again.');
+    const b = E.base, cell = b.cell || 6, F = 6 / cell, rows = g.rows, w = rows[0].length, h = rows.length;
+    // the art stays where it was on the hero: its corner moves by as many squares as the painting moved it
+    const j = { ...b, an: b.an.map(a => ({ ...a })), pal: E.pal.slice(), rows, ox: Math.max(0, Math.min(Math.max(0, Math.round(D.w * F) - w), b.ox + g.dx)), oy: Math.max(0, Math.min(Math.max(0, Math.round(D.h * F) - h), b.oy + g.dy)) };
+    delete j.neck; delete j.eyes;
+    if (b.neck != null && b.neck - g.dy > 0 && b.neck - g.dy < h) j.neck = b.neck - g.dy;
+    if (b.eyes) { const ey = b.eyes.map(e => [e[0] - g.dx, e[1] - g.dy, e[2], e[3]]); if (ey.every(e => e[0] >= 0 && e[1] >= 0 && e[0] + e[2] <= w && e[1] + e[3] <= h)) j.eyes = ey; }
+    const block = BodyArt.bodyBlock(j); if (block.length > BodyArt.BODY_MAX) throw new Error('That is too much for the card now: ' + block.length + ' of ' + BodyArt.BODY_MAX + ' bytes. Fewer colours or larger plain areas make it smaller.');
+    const dec = BodyArt.bodyDecode(block); if (!dec) throw new Error('The puck would not take this picture.');
+    const bytes = record(b.nfc, 4, 0).concat(BodyArt.bodyExtra(j));
+    return { kind: 'hero', title: b.name + ' (drawn)', bytes, json: j, file: 'hero_' + b.hero + '.json', info: `${w} × ${h} squares, ${E.pal.length} colours, ${block.length} of ${BodyArt.BODY_MAX} bytes` + (j.eyes ? ' · it will blink' : ''),
       draw: x => { if (dec.fine) { const f = dec.fine; for (let y = 0; y < f.h; y++) for (let i = 0; i < f.w; i++) { const v = f.px[y * f.w + i]; if (v) { x.fillStyle = `rgb(${(v >> 11) << 3},${(v >> 5 & 63) << 2},${(v & 31) << 3})`; x.fillRect((f.ox + i) * f.cell, (f.oy + y) * f.cell, f.cell, f.cell); } } }
         else for (let i = 0; i < D.w * D.h; i++) { const v = dec.px[i]; if (v) { x.fillStyle = `rgb(${(v >> 11) << 3},${(v >> 5 & 63) << 2},${(v & 31) << 3})`; x.fillRect((i % D.w) * 6, Math.floor(i / D.w) * 6, 6, 6); } } } };
   }
-  function grid(x, rows, pal, W, H) { const z = Math.max(2, Math.floor(Math.min(W / (rows[0].length + 2), H / (rows.length + 2)))), ox = Math.floor((W - rows[0].length * z) / 2), oy = Math.floor((H - rows.length * z) / 2);
-    rows.forEach((row, y) => { for (let i = 0; i < row.length; i++) if (row[i] !== '.') { x.fillStyle = pal['abcdefgh'.indexOf(row[i])]; x.fillRect(ox + i * z, oy + y * z, z, z); } }); }
-  function makeGear() {
+  function gearFromPicture() {
     const g = D.gear.find(k => k.key === $('gear').value), size = (rows, pal) => GearArt.artBlock({ id: g.key, pos: 0, dx: 0, dy: 0, mo: '', ty: 'phys', pal, rows: CardArt.trim(rows).rows }).length;
     const r = CardArt.convertToFit(S.img, { parts: true, capW: 40, capH: 48, maxH: +$('gh').value, colours: 3 }, 215, size);
-    if (r.empty) throw new Error('Nothing was found in the picture. Is it dark pen on plain paper?');
-    const rows = CardArt.trim(r.rows).rows, w = rows[0].length, h = rows.length;
-    const dx = g.rows.length ? -Math.round(-g.dx / g.rows[0].length * w) : -Math.round(w / 2), dy = g.rows.length ? -Math.round(-g.dy / g.rows.length * h) : -Math.round(h / 2);
-    const mo = $('mo').value, ty = $('ty').value;
-    const j = { gear: g.key, nfc: g.nfc, name: g.name, back: g.back ? 1 : 0, dx, dy, mo, ty, pal: r.pal, rows }, sp = { ...g, ...j, id: g.key, cape: false, fit: '' };
-    const block = GearArt.artBlock(sp); if (!GearArt.artPixels(block)) throw new Error('The puck would not take this picture.');
+    if (r.empty) throw new Error(NOTHING);
+    const rows = CardArt.trim(r.rows).rows;
+    // where the hand holds it is worked out when the card is built (from the game's own item of that kind, scaled to the
+    // drawing as it first came out), so that it still fits if another item's ability is chosen afterwards
+    edStart('gear', rows, r.pal, 3, { w0: rows[0].length, h0: rows.length, dx: null, dy: null });
+  }
+  function gearBuild() {
+    const e = edRows(); if (!e) throw new Error('There is nothing left of it. Paint some squares, or press Start again.');
+    const b = E.base, g = D.gear.find(k => k.key === $('gear').value), rows = e.rows, w = rows[0].length, h = rows.length;
+    const dx0 = b.dx != null ? b.dx : g.rows.length ? -Math.round(-g.dx / g.rows[0].length * b.w0) : -Math.round(b.w0 / 2), dy0 = b.dy != null ? b.dy : g.rows.length ? -Math.round(-g.dy / g.rows.length * b.h0) : -Math.round(b.h0 / 2);
+    const dx = dx0 + e.dx, dy = dy0 + e.dy, mo = $('mo').value, ty = $('ty').value;
+    const j = { gear: g.key, nfc: g.nfc, name: g.name, back: g.back ? 1 : 0, dx, dy, mo, ty, pal: E.pal.slice(), rows }, sp = { ...g, ...j, id: g.key, cape: false, fit: '' };
+    const block = GearArt.artBlock(sp); if (block.length > 215) throw new Error('That is too much for the card now: ' + block.length + ' of 215 bytes. Larger plain areas make it smaller.');
+    if (!GearArt.artPixels(block)) throw new Error('The puck would not take this picture.');
     const bytes = record(g.nfc, 1, 100).concat(GearArt.gearExtra(sp, { slot: g.slot, ap: g.ap, arm: g.arm }));
     const how = { '': 'does not attack', swing: 'swings', thrust: 'thrusts', cast: 'casts', shoot: 'shoots' }[mo];
-    return { title: g.name + ' (drawn)', bytes, json: j, file: g.key + '.json', info: `${w} × ${h} squares, 3 colours, ${block.length} of 215 bytes · ${how}${mo ? ', ' + ty + ' damage' : ''}`,
-      anim: { rows, pal: r.pal, dx, dy, mo, ty }, draw: x => gearFrame(x, { rows, pal: r.pal, dx, dy, mo, ty }, performance.now()) };
+    return { kind: 'gear', title: g.name + ' (drawn)', bytes, json: j, file: g.key + '.json', info: `${w} × ${h} squares, ${E.pal.length} colours, ${block.length} of 215 bytes · ${how}${mo ? ', ' + ty + ' damage' : ''}`,
+      anim: { rows, pal: E.pal.slice(), dx, dy, mo, ty }, draw: x => gearFrame(x, { rows, pal: E.pal.slice(), dx, dy, mo, ty }, performance.now()) };
   }
-  // A monster is made in three steps. "rough": the pixel art straight from the drawing. "edit": the same squares, to paint
-  // on by hand. "final": the figure as it prints, with its outline, plinth and tab added. Only the last can be saved.
-  // The squares (M.g) are kept while the size or the name is changed; a new picture or a new level of detail starts again.
-  const M = { img: null, n: 0, g: null, pal: null, first: null, outlined: false, stage: 'rough', sel: 1, undo: [] }, PAD = 2, LET = 'abcdefgh';
-  const monGeo = () => { const W = M.g[0].length, H = M.g.length, z = Math.max(2, Math.floor(Math.min(276 / W, 336 / H))); return { W, H, z, ox: Math.floor((276 - W * z) / 2), oy: Math.floor((336 - H * z) / 2) }; };
-  function monGrid(x) {
-    const { W, H, z, ox, oy } = monGeo(), edit = M.stage === 'edit';
-    x.fillStyle = '#aaaaa8'; x.fillRect(0, 0, 276, 336);
-    for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { const v = M.g[y][i];
-      if (v !== '.') { x.fillStyle = M.pal[LET.indexOf(v)]; x.fillRect(ox + i * z, oy + y * z, z, z); }
-      else if (edit) { x.fillStyle = (i + y) & 1 ? '#b4b4b2' : '#a2a2a0'; x.fillRect(ox + i * z, oy + y * z, z, z); } }
+  function monFromPicture() {
+    const n = +$('mr').value, r = CardArt.convertFigure(S.img, { maxH: n, capW: Math.round(n * 1.25), colours: 4 });      // a clean shape with an unbroken outline
+    if (r.empty) throw new Error(NOTHING);
+    edStart('mon', CardArt.trim(r.rows).rows, r.pal, 4, { outlined: !!r.outlined });
   }
-  function monStart(r) {
-    const rows = CardArt.trim(r.rows).rows, w = rows[0].length, blank = () => new Array(w + PAD * 2).fill('.');
-    M.g = []; for (let i = 0; i < PAD; i++) M.g.push(blank()); rows.forEach(row => M.g.push(blank().map((v, i) => row[i - PAD] || '.'))); for (let i = 0; i < PAD; i++) M.g.push(blank());
-    M.pal = r.pal.slice(0, 4); M.first = { g: M.g.map(q => q.slice()), pal: M.pal.slice() }; M.outlined = !!r.outlined; M.stage = 'rough'; M.sel = 1; M.undo = [];
-  }
-  function monBar() {
-    $('monbar').hidden = S.mode !== 'mon' || !M.g; ['rough', 'edit', 'final'].forEach(k => { $('mon-' + k).hidden = M.stage !== k; });
-    $('out').className = S.mode === 'mon' && M.g && M.stage === 'edit' ? 'edit' : '';
-    if (M.stage !== 'edit' || !M.g) return;
-    const p = $('pal'); p.innerHTML = '';
-    M.pal.forEach((c, j) => { const b = document.createElement('button'); b.className = 'sw' + (M.sel === j ? ' on' : ''); b.style.background = c; b.onclick = () => { M.sel = j; $('fils').hidden = true; monBar(); }; p.appendChild(b); });
-    if (M.pal.length < 4) { const b = document.createElement('button'); b.className = 'sw'; b.textContent = '+'; b.onclick = () => { M.pal.push('#FFFFFF'); M.sel = M.pal.length - 1; $('fils').hidden = false; monBar(); }; p.appendChild(b); }
-    const e = document.createElement('button'); e.className = 'sw' + (M.sel < 0 ? ' on' : ''); e.textContent = '✕'; e.style.background = '#aaaaa8'; e.style.color = '#0f172a'; e.onclick = () => { M.sel = -1; $('fils').hidden = true; monBar(); }; p.appendChild(e);
-    $('e-col').disabled = M.sel < 0; $('e-undo').disabled = !M.undo.length;
-    const f = $('fils'); f.innerHTML = '';                 // the colours it can be printed in
-    StandeeMaker.FILS.forEach(c => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = c[1]; b.title = c[0]; b.onclick = () => { if (M.sel < 0) return; M.undo.push({ g: null, pal: M.pal.slice() }); M.pal[M.sel] = c[1]; f.hidden = true; monBar(); monGrid($('out').getContext('2d')); }; f.appendChild(b); });
-  }
-  function monStage(st) { M.stage = st; $('fils').hidden = true; make(); }
-  $('e-edit').onclick = () => monStage('edit'); $('e-skip').onclick = () => monStage('final'); $('e-done').onclick = () => monStage('final'); $('e-back').onclick = () => monStage('edit');
-  $('e-col').onclick = () => { $('fils').hidden = !$('fils').hidden; };
-  $('e-undo').onclick = () => { const u = M.undo.pop(); if (!u) return; if (u.g) M.g = u.g; M.pal = u.pal; if (M.sel >= M.pal.length) M.sel = M.pal.length - 1; monBar(); monGrid($('out').getContext('2d')); };
-  $('e-reset').onclick = () => { if (!M.first) return; M.undo.push({ g: M.g, pal: M.pal.slice() }); M.g = M.first.g.map(q => q.slice()); M.pal = M.first.pal.slice(); M.sel = Math.min(M.sel, M.pal.length - 1); monBar(); monGrid($('out').getContext('2d')); };
-  (function paintTouch() {
-    const c = $('out'); let down = false, last = null;
-    const cell = e => { const r = c.getBoundingClientRect(), { W, H, z, ox, oy } = monGeo(); return [Math.floor(((e.clientX - r.left) * 276 / r.width - ox) / z), Math.floor(((e.clientY - r.top) * 336 / r.height - oy) / z), W, H]; };
-    const put = (i, y, W, H) => { if (i < 0 || y < 0 || i >= W || y >= H) return; const v = M.sel < 0 ? '.' : LET[M.sel]; if (M.g[y][i] === v) return; M.g[y][i] = v;
-      const { z, ox, oy } = monGeo(), x = c.getContext('2d'); x.fillStyle = v === '.' ? ((i + y) & 1 ? '#b4b4b2' : '#a2a2a0') : M.pal[M.sel]; x.fillRect(ox + i * z, oy + y * z, z, z); };
-    const stroke = e => { const [i, y, W, H] = cell(e); if (last) { const n = Math.max(Math.abs(i - last[0]), Math.abs(y - last[1]), 1); for (let k = 1; k <= n; k++) put(Math.round(last[0] + (i - last[0]) * k / n), Math.round(last[1] + (y - last[1]) * k / n), W, H); } else put(i, y, W, H); last = [i, y]; };
-    c.addEventListener('pointerdown', e => { if (S.mode !== 'mon' || M.stage !== 'edit' || !M.g) return; down = true; last = null; M.undo.push({ g: M.g.map(q => q.slice()), pal: M.pal.slice() }); if (M.undo.length > 40) M.undo.shift(); c.setPointerCapture(e.pointerId); stroke(e); e.preventDefault(); });
-    c.addEventListener('pointermove', e => { if (!down) return; stroke(e); e.preventDefault(); });
-    const up = () => { if (!down) return; down = false; $('e-undo').disabled = false; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-  })();
-  function makeMon() {
-    const n = +$('mr').value;
-    if (M.img !== S.img || M.n !== n || !M.g) {
-      const r = CardArt.convertFigure(S.img, { maxH: n, capW: Math.round(n * 1.25), colours: 4 });      // a clean shape with an unbroken outline
-      if (r.empty) { M.g = null; throw new Error('Nothing was found in the picture. Is it dark pen on plain paper?'); }
-      M.img = S.img; M.n = n; monStart(r);
-    }
-    if (M.stage !== 'final') { const H = M.g.length - PAD * 2, W = M.g[0].length - PAD * 2;
-      return { title: 'monster', wait: true, info: M.stage === 'rough' ? W + ' × ' + H + ' squares, straight from the drawing. Edit the pixels, or add the base as it is.' : 'Painting. Press Done when it is right.',
-        ready: M.stage === 'rough' ? 'Is this the monster? Edit the pixels, or add the base.' : 'Paint the squares, then press Done.', draw: monGrid }; }
-    const all = M.g.map(q => q.join('')); if (!all.some(q => /[^.]/.test(q))) { M.stage = 'edit'; throw new Error('There is nothing left of the monster. Paint some squares, or press Start again.'); }
-    const rows = CardArt.trim(all).rows, pal = M.pal.slice(), r = { outlined: M.outlined };
-    const fig = StandeeMaker.figure(rows, pal, { tall: +$('rank').value, outline: r.outlined ? 0.45 : 0.9 }), name = ($('mn').value || 'monster').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'monster';
-    return { title: name, mon: { name, fig, rows, pal }, info: `${fig.squares} squares · ${fig.width.toFixed(0)} × ${fig.height.toFixed(0)} mm, ${fig.thick} mm thick · filaments: ${fig.filaments.join(', ')}`,
+  function monBuild() {
+    const e = edRows(); if (!e) throw new Error('There is nothing left of the monster. Paint some squares, or press Start again.');
+    const rows = e.rows, pal = E.pal.slice(), outlined = E.base.outlined;
+    const fig = StandeeMaker.figure(rows, pal, { tall: +$('rank').value, outline: outlined ? 0.45 : 0.9 }), name = ($('mn').value || 'monster').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'monster';
+    return { kind: 'monster', title: name, json: { name, pal, rows, outlined, tall: +$('rank').value }, mon: { name, fig, rows, pal }, info: `${fig.squares} squares · ${fig.width.toFixed(0)} × ${fig.height.toFixed(0)} mm, ${fig.thick} mm thick · filaments: ${fig.filaments.join(', ')}`,
       // shown as it will print: every cell in its filament's colour, with the outline, the plinth and the tab
       draw: x => { const F = fig.face, k = Math.max(1, Math.floor(Math.min(270 / F[0].length, 330 / F.length))), ox = Math.floor((276 - F[0].length * k) / 2), oy = Math.floor((336 - F.length * k) / 2);
         F.forEach((row, y) => row.forEach((v, i) => { if (v !== null) { x.fillStyle = fig.FILS[v][1]; x.fillRect(ox + i * k, oy + y * k, k, k); } })); } };
   }
+  // which picture and which settings the art in the editor was worked out from: when this changes it is worked out again
+  const wantKey = () => S.mode + '|' + S.imgN + '|' + (S.mode === 'hero' ? $('who').value + ($('auto').checked ? 'a' : '') : S.mode === 'gear' ? $('gh').value : $('mr').value);
   // The gear moving as the puck moves it when an attack card is played: a swing, a thrust, a cast or a shot, in the colour of
   // its damage. Drawn again and again while the Gear tab shows a made item.
   function gearFrame(x, a, t) {
@@ -350,15 +569,22 @@
   (function loop(t) { if (S.mode === 'gear' && S.made && S.made.anim) gearFrame($('out').getContext('2d'), S.made.anim, t || 0); requestAnimationFrame(loop); })();
 
   function make() {
-    S.made = null; $('go').disabled = true;
-    if (!S.img) { $('info').textContent = 'Choose a picture to begin.'; monBar(); return; }
+    S.made = null; $('go').disabled = true; $('c-save').disabled = true;
+    const loaded = E.locked && E.mode === S.mode && !!E.g;          // something from the cloud, or drawn on a blank canvas, is in the editor: it needs no picture
+    const c = $('out'), x = c.getContext('2d'), wipe = () => { x.fillStyle = S.mode === 'mon' ? '#aaaaa8' : '#1d2a44'; x.fillRect(0, 0, c.width, c.height); };
+    if (!S.img && !loaded) { wipe(); $('info').textContent = 'Choose a picture to begin, or start a blank canvas.'; edBar(); return; }
     say('Working…', 'wait');
     setTimeout(() => {                                    // let the screen show "Working" first: a fine character takes a second or two on a phone
-      const c = $('out'), x = c.getContext('2d'); x.fillStyle = S.mode === 'mon' ? '#aaaaa8' : '#1d2a44'; x.fillRect(0, 0, c.width, c.height);
-      try { const m = S.mode === 'hero' ? makeHero() : S.mode === 'gear' ? makeGear() : makeMon(); m.draw(x); $('info').textContent = m.info;
-        if (m.wait) say(m.ready, ''); else { S.made = m; $('go').disabled = false; say(S.mode === 'mon' ? 'Ready. Save the print files.' : APP ? 'Ready. Press the button, then hold a blank card to the phone.' : 'Ready.', ''); } }
-      catch (e) { $('info').textContent = ''; say(e.message || String(e), 'bad'); }
-      monBar();
+      try {
+        if (!loaded && (E.key !== wantKey() || E.mode !== S.mode || !E.g)) { E.g = null; E.locked = false; E.edited = false; (S.mode === 'hero' ? heroFromPicture : S.mode === 'gear' ? gearFromPicture : monFromPicture)(); E.key = wantKey(); }
+        wipe();
+        if (E.stage === 'rough') { edGrid(x); $('info').textContent = (E.g[0].length - PAD * 2) + ' × ' + (E.g.length - PAD * 2) + ' squares, straight from the drawing. Edit the pixels, or add the base as it is.'; say('Is this the monster? Edit the pixels, or add the base.', ''); }
+        else { const m = S.mode === 'hero' ? heroBuild() : S.mode === 'gear' ? gearBuild() : monBuild(); m.draw(x); S.made = m; $('info').textContent = m.info; $('go').disabled = false; $('c-save').disabled = false;
+          if (!$('c-name').value || $('c-name').dataset.auto !== '0') { $('c-name').value = m.title; $('c-name').dataset.auto = '1'; }
+          say(S.mode === 'mon' ? 'Ready. Save the print files.' : APP ? 'Ready. Press the button, then hold a blank card to the phone.' : 'Ready.', ''); }
+      }
+      catch (e) { wipe(); if (E.g && E.mode === S.mode) edGrid(x); $('info').textContent = ''; say(e.message || String(e), 'bad'); }
+      edBar();
     }, 30);
   }
   function download(name, data, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: type || 'application/octet-stream' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); }
@@ -374,7 +600,54 @@
   // the app calls these when a card has been written, or could not be
   window.onCardWritten = msg => say('✓ ' + msg + '\nHold another blank for one more copy.', 'ok');
   window.onCardFailed = msg => say(msg, 'bad');
-  window.CreatePage = { S, C, M, make, setMode, takePicture, drawCrop, useCrop };
+
+  // ---- The cloud: the team's own site (site/ in the repository, on Cloudflare). What is made here can be saved there and
+  // fetched again, on the phone or on a PC. On the site itself nothing needs setting up (you are signed in already); in
+  // the phone app, or from a file on a PC, the site's address and the team key are asked for once and kept on the device.
+  const Cloud = (function () {
+    const onSite = /^https?:$/.test(location.protocol) && !/arcaneledgers\.local$/.test(location.hostname) && location.hostname !== '';
+    const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+    const base = () => onSite ? '' : get('al-url').replace(/\/+$/, ''), note = t => { $('c-note').textContent = t; };
+    const call = (path, opt) => { opt = opt || {}; opt.headers = Object.assign({}, opt.headers); if (!onSite) opt.headers.Authorization = 'Bearer ' + get('al-key'); else opt.credentials = 'same-origin';
+      return fetch(base() + '/api/' + path, opt).then(r => { if (r.status === 401) throw new Error('the team key was not accepted'); if (!r.ok) throw new Error('the site answered ' + r.status); return r.json(); }); };
+    const ready = () => onSite || !!(get('al-url') && get('al-key'));
+    const setup = show => { $('c-set').hidden = !show; $('c-main').hidden = show; if (show) { $('c-url').value = get('al-url'); $('c-key').value = get('al-key'); } };
+    $('c-ok').onclick = () => { let u = $('c-url').value.trim(); if (u && !/^https?:\/\//.test(u)) u = 'https://' + u; set('al-url', u); set('al-key', $('c-key').value.trim()); setup(!ready()); if (ready()) list(); };
+    $('c-name').addEventListener('input', () => { $('c-name').dataset.auto = '0'; });
+    const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'item';
+    function save() {
+      const m = S.made; if (!m) return; if (!ready()) { setup(true); return; }
+      const name = ($('c-name').value || m.title).trim(), item = { kind: m.kind, name, json: m.json }; if (m.bytes) item.hex = hx(m.bytes);
+      note('Saving…');
+      call('items/' + m.kind + '-' + slug(name), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item) }).then(() => { list('Saved "' + name + '" to the cloud.'); }).catch(e => note('Not saved: ' + (e.message || e) + '.'));
+    }
+    function list(after) {
+      if (!ready()) { setup(true); return; }
+      note('Looking…');
+      call('items').then(r => { const box = $('c-items'); box.innerHTML = ''; note(typeof after === 'string' ? after : r.items.length ? '' : 'Nothing is saved yet.');
+        r.items.filter(it => it.kind !== 'card').forEach(it => { const d = document.createElement('div'); d.className = 'item'; const b = document.createElement('b'); b.textContent = it.name; const k = document.createElement('span'); k.textContent = it.kind;
+          const o = document.createElement('button'); o.textContent = 'Open'; o.onclick = () => open(it.id);
+          const x = document.createElement('button'); x.textContent = 'Delete'; x.onclick = () => { if (confirm('Delete "' + it.name + '" from the cloud?')) call('items/' + it.id, { method: 'DELETE' }).then(() => list()).catch(e => note(e.message || String(e))); };
+          d.append(b, k, o, x); box.appendChild(d); }); }).catch(e => note('Could not reach the cloud: ' + (e.message || e) + '.'));
+    }
+    // open a saved thing in the editor, as if it had just been made from a picture
+    function open(id) {
+      note('Opening…');
+      call('items/' + id).then(it => { const j = it.json, mode = it.kind === 'monster' ? 'mon' : it.kind;
+        if (!j || !j.rows || !j.pal) throw new Error('that item has no art in it');
+        if (mode === 'hero') { if (!D.heroes.some(h => h.id === j.hero)) throw new Error('its hero is not in this version of the game'); $('who').value = j.hero; edStart('hero', j.rows, j.pal, 7, j); }
+        else if (mode === 'gear') { const g = D.gear.find(k => k.key === j.gear); if (!g) throw new Error('its item is not in this version of the game'); slot = g.slot; fillGear(false); $('gear').value = g.key; pickGear(true); $('mo').value = j.mo || ''; $('ty').value = j.ty || 'phys';
+          edStart('gear', j.rows, j.pal, 3, { w0: j.rows[0].length, h0: j.rows.length, dx: j.dx, dy: j.dy }); }
+        else { $('mn').value = j.name || it.name; if (j.tall) $('rank').value = String(j.tall); edStart('mon', j.rows, j.pal, 4, { outlined: j.outlined !== false }); E.stage = 'view'; }
+        E.locked = true; E.key = 'cloud|' + id; $('c-name').value = it.name; $('c-name').dataset.auto = '0'; note('Opened "' + it.name + '".'); setMode(mode); $('out').scrollIntoView({ block: 'center' });
+      }).catch(e => note('Could not open it: ' + (e.message || e) + '.'));
+    }
+    $('c-save').onclick = save; $('c-list').onclick = () => list();
+    setup(false); if (!onSite && !ready()) note('To use the cloud here, press "Show what is saved" and give the site\'s address and the team key once.');
+    if (onSite) { const m = /[#&]open=([a-z0-9-]+)/.exec(location.hash); if (m) setTimeout(() => open(m[1]), 300); else setTimeout(() => list(), 300); }
+    return { save, list, open, ready, onSite };
+  })();
+  window.CreatePage = { S, C, E, Ed, make, setMode, takePicture, drawCrop, useCrop, cloud: Cloud };
   setMode('hero');
 })();
 </script>
